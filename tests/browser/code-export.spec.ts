@@ -3,8 +3,11 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function openCodePanel(page: Page) {
   const tab = page.locator('.mobile-tabs').getByRole('button', { name: '代码', exact: true });
+  await tab.waitFor({ state: 'attached' });
   if (await tab.isVisible()) await tab.click();
-  return page.locator('.code-panel');
+  const panel = page.locator('.code-panel');
+  await expect(panel).toBeVisible();
+  return panel;
 }
 
 test('阶乘下载的 C++ 和 Python 使用当前动画输入', async ({ page }) => {
