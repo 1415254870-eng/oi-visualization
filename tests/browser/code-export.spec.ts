@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function openCodePanel(page: Page) {
   const tab = page.locator('.mobile-tabs').getByRole('button', { name: '代码', exact: true });
-  await tab.waitFor({ state: 'attached' });
+  await page.locator('.workbench').waitFor({ state: 'attached' });
   if (await tab.isVisible()) await tab.click();
   const panel = page.locator('.code-panel');
   await expect(panel).toBeVisible();
