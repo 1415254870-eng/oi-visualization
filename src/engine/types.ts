@@ -62,6 +62,21 @@ export interface SceneAux {
   cols?: number;
 }
 
+export interface SceneTeaching {
+  title: string;
+  detail: string;
+  facts?: { label: string; value: string }[];
+  legend?: { state: EdgeState; label: string }[];
+}
+
+export interface PlanePoint { x: number; y: number; }
+
+export interface ScenePlane {
+  coordinates: Record<string, PlanePoint>;
+  boxes?: { from: string; to: string; state: EdgeState }[];
+  intersection?: PlanePoint;
+}
+
 export interface Scene {
   kind: SceneKind;
   nodes: SceneNode[]; // 数组顺序即从左到右的排列顺序
@@ -69,6 +84,8 @@ export interface Scene {
   capacity?: number; // 顺序表固定格子数（含空格子）
   layout?: 'stack' | 'call-stack' | 'ring-queue' | 'matrix' | 'string-match';
   note?: string;
+  teaching?: SceneTeaching;
+  plane?: ScenePlane;
   detached?: string[]; // 链表：这些结点尚未接入链（用于演示 s->next 赋值前的中间状态）
   circular?: boolean; // 链表：尾结点的 next 指回首结点
   listLinks?: ListLink[]; // 明确指定链表指针时，连线不由画面位置推断

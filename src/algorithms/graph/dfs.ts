@@ -116,6 +116,17 @@ export const dfsGraph: AlgorithmMeta = {
           {
             ...graphScene(nodes, edges, `从 ${vertices[source]} 出发，已访问 ${visited.filter(Boolean).length} / ${n}`),
             graphTrace: 'traversal',
+            teaching: {
+              title: phase,
+              detail: anchor === 'ret' ? '这一层已处理完，出栈回到上一层，继续查看它剩下的邻居。'
+                : anchor === 'done' ? '调用栈已经清空，从这个起点的搜索结束。'
+                : '沿着未访问的邻居深入，每深入一次就在调用栈加一层。当前处理的是栈顶。',
+              facts: [
+                { label: '当前栈顶', value: callStack.at(-1) ?? '调用栈为空' },
+                { label: '从起点深入的路径', value: stack.map(v => vertices[v]).join(' → ') || '—' },
+                { label: '访问顺序', value: order.join(' → ') || '尚未访问' },
+              ],
+            },
             aux: {
               label: 'DFS 递归调用栈',
               layout: 'call-stack',

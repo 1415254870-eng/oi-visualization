@@ -3,6 +3,7 @@ import { forwardRef, useId, useLayoutEffect, useRef, useState, type ReactNode } 
 import type { EdgeState, ListLink, NodeState, Scene, SceneEdge } from '../engine/types';
 import { layoutGraph, layoutTree, type LayoutPoint } from '../engine/layout';
 import { GraphDetails } from './GraphDetails';
+import { PlaneSvg, TeachingLegend, TeachingStep } from './TeachingGraph';
 
 const COLOR: Record<NodeState, { fill: string; stroke: string }> = {
   default: { fill: '#E6F1FB', stroke: '#85B7EB' },
@@ -127,8 +128,9 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, f
       {fullscreenError && <p className="error" role="alert">{t(fullscreenError)}</p>}
       <div className="stage-viewport" ref={viewportRef}>
         <div className="stage-content" ref={contentRef}>
-        <div className="stage-canvas" ref={canvasRef} onScroll={syncHint}>
-          {scene.huffman ? <div className="graph-details-stage">
+        {scene.teaching && <TeachingStep teaching={scene.teaching} />}
+        <div className={'stage-canvas' + (scene.teaching?.legend ? ' teaching-canvas' : '') + (scene.teaching?.legend && scene.nodes.length > 6 ? ' teaching-wide' : '')} ref={canvasRef} onScroll={syncHint}>
+          {scene.plane ? <PlaneSvg scene={scene} plane={scene.plane} /> : scene.huffman ? <div className="graph-details-stage">
             <div className="graph-details-graph"><TreeGraphSvg scene={pathScene} compact onSelectVertex={setSelectedVertex}
               vertexLabels={new Map(scene.huffman.rows.map(({ id, symbol }) => [id, symbol]))} /></div>
             <div className="graph-details">
@@ -182,6 +184,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, f
                   style={{ background: c.fill, borderColor: c.stroke }}
                   title={t(n.label)}
                 >
+                  {scene.teaching && n.label && <span className="teaching-slot">[{n.label}]</span>}
                   {t(n.value === '' ? '\u00a0' : n.value)}
                 </span>
               );
@@ -202,7 +205,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, f
         {hintRight && <span className="scroll-hint" aria-hidden="true" />}
       </div>
       <div className="legend">
-        {scene.huffman ? <>
+        {scene.teaching?.legend ? <TeachingLegend items={scene.teaching.legend} /> : scene.huffman ? <>
           <span className="legend-item"><i style={{ background: EDGE_COLOR.active }} />{t("所选编码路径")}</span>
         </> : scene.distanceMatrix ? <>
           <span className="legend-item"><i style={{ background: COLOR.active.fill, borderColor: COLOR.active.stroke }} />{t("中转顶点／D[i][k]")}</span>
@@ -343,10 +346,10 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
         <marker id={`${markerId}-amber`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M2 1L8 5L2 9" fill="none" stroke="#F99000" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </marker>
-        {scene.graphTrace === 'topology' && <marker id={`${markerId}-removed`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        {(scene.graphTrace === 'topology' || scene.teaching?.legend) && <marker id={`${markerId}-removed`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M2 1L8 5L2 9" fill="none" stroke={EDGE_COLOR.removed} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </marker>}
-        {scene.graphTrace && <marker id={`${markerId}-path`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        {(scene.graphTrace || scene.teaching?.legend) && <marker id={`${markerId}-path`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M2 1L8 5L2 9" fill="none" stroke={COLOR.found.stroke} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </marker>}
       </defs>
@@ -358,8 +361,8 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
         const b = lay.points[e.to];
         if (!a || !b) return null;
         const st = e.state ?? 'default';
-        const markedPath = scene.graphTrace && st === 'tree';
-        const stroke = markedPath ? COLOR.found.stroke : EDGE_COLOR[st];
+        const markedPath = (scene.graphTrace || scene.teaching?.legend) && st === 'tree';
+        const stroke = markedPath ? COLOR.found.stroke : scene.teaching?.legend && st === 'candidate' ? '#B35D08' : EDGE_COLOR[st];
         const dashed = st === 'candidate' || st === 'reject' || st === 'removed';
         const marker =
           e.directed || isTree || e.bidirectional
@@ -383,7 +386,7 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
               x2={b.x + offsetX - (b.x - a.x) * inset}
               y2={b.y + offsetY - (b.y - a.y) * inset}
               stroke={stroke}
-              strokeWidth={st === 'active' || markedPath ? 2.4 : 1.6}
+              strokeWidth={scene.teaching?.legend && (st === 'active' || st === 'candidate' || markedPath) ? 3.5 : st === 'active' || markedPath ? 2.4 : 1.6}
               strokeDasharray={dashed ? '5 4' : undefined}
               markerEnd={marker}
               markerStart={e.bidirectional ? marker : undefined}
@@ -400,7 +403,7 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
                   fill="#FFFFFF"
                   opacity={0.92}
                 />
-                <text x={mx} y={my + 3} textAnchor="middle" fontSize="11" fill="#5F5E5A" fontFamily="monospace">
+                <text x={mx} y={my + 3} textAnchor="middle" fontSize={scene.teaching?.legend ? 14 : 11} fill={scene.teaching?.legend ? stroke : "#5F5E5A"} fontWeight={scene.teaching?.legend ? 700 : undefined} fontFamily="monospace">
                   {t(e.label)}
                 </text>
               </>
@@ -424,19 +427,19 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
             <text
               textAnchor="middle"
               dominantBaseline="central"
-              fontSize={n.value.length > 2 ? 12 : 14}
+              fontSize={scene.teaching?.legend ? 18 : n.value.length > 2 ? 12 : 14}
               fontFamily="monospace"
               fill="#2C2C2A"
             >
               {t(n.value)}
             </text>
             {n.label && (
-              <text y={NODE_R + 15} textAnchor="middle" fontSize="11" fill="#993C1D" fontFamily="monospace">
+              <text y={NODE_R + 15} textAnchor="middle" fontSize={scene.teaching?.legend ? 15 : 11} fill="#993C1D" fontFamily="monospace">
                 {t(n.label)}
               </text>
             )}
             {n.badge && (
-              <text y={-NODE_R - 8} textAnchor="middle" fontSize="11" fill="#3C3489" fontFamily="monospace">
+              <text y={-NODE_R - 8} textAnchor="middle" fontSize={scene.teaching?.legend ? 15 : 11} fill="#3C3489" fontFamily="monospace">
                 {t(n.badge)}
               </text>
             )}

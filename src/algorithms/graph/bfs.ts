@@ -133,6 +133,17 @@ export const bfsGraph: AlgorithmMeta = {
           {
             ...graphScene(nodes, edges, `从 ${vertices[source]} 出发，已标记 ${visited.filter(Boolean).length} 个顶点`),
             graphTrace: 'traversal',
+            teaching: {
+              title: phase,
+              detail: anchor === 'done'
+                ? '队列为空时，从这个起点能走到的顶点已经处理完。'
+                : '从队头取点，发现新邻居就排到队尾。先发现的点先扩展，所以搜索按距离一层层向外推进。',
+              facts: [
+                { label: '正在扩展', value: cur < 0 ? '—' : vertices[cur] },
+                { label: '接下来扩展的顺序', value: queue.map(v => vertices[v]).join(' → ') || '队列为空' },
+                { label: '访问顺序', value: order.map(v => vertices[v]).join(' → ') || '尚未访问' },
+              ],
+            },
             aux: {
               label: 'BFS 待扩展顶点队列',
               layout: 'queue',

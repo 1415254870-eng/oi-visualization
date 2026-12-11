@@ -17,3 +17,30 @@ for (const slug of ['dp/rod-cut','dp/lcs-numbers','dp/matrix-chain','dp/assembly
   });
 }
 
+
+test('最大流先标出瓶颈，再显示正反向余量如何变化', async ({ page }) => {
+  await page.goto('/#/algo/graph/max-flow');
+  const workbench = page.locator('.col-center');
+  const guide = workbench.locator('.teaching-step');
+  const next = page.locator('.col-center > .controls-panel').getByTitle('下一步 (→)');
+  const prev = page.locator('.col-center > .controls-panel').getByTitle('上一步 (←)');
+  await next.click();
+  await expect(guide).toContainText('s → a → t');
+  await expect(guide).toContainText('本轮最多可送');
+  await next.click();
+  await expect(guide).toContainText('s→a / a→s');
+  await expect(guide).toContainText('4 → 2 / 0 → 2');
+  await prev.click();
+  await expect(guide).toContainText('本轮最多可送');
+});
+
+test('FFT 将同一蝶形的旧值和新值放在一张图中', async ({ page }) => {
+  await page.goto('/#/algo/fft/fft');
+  const workbench = page.locator('.col-center');
+  await page.locator('.col-center > .controls-panel').getByTitle('下一步 (→)').click();
+  const stage = workbench.locator('.stage-canvas');
+  await expect(stage).toContainText('更新前');
+  await expect(stage).toContainText('更新后');
+  await expect(workbench.locator('.teaching-step')).toContainText('上方 A + W × B');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+});

@@ -15,21 +15,43 @@ try {
  assert.match(last('dp/matrix-chain',[10,30,5,60]).caption,/4500/);
  assert.match(last('dp/assembly-line',[4,5,3,2,6,3]).caption,/11/);
  assert.match(last('dp/optimal-bst',[3,1,4,2]).caption,/17/);
- assert.match(last('graph/max-flow',[4,3,2,5]).caption,/6/);
- assert.match(last('graph/bipartite',[1,1,1,0]).caption,/2/);
- assert.match(last('geometry/intersection',[0,0,4,4,0,4,4,0]).caption,/相交/);
+ const flow = getAlgorithm('graph/max-flow').generate([4,3,2,5]);
+ const firstPath = flow.find(s => s.phase === '找路');
+ const updated = flow[firstPath.id + 1];
+ assert.deepEqual(firstPath.scene.edges.filter(e => ['active','candidate'].includes(e.state)).map(e => [e.from,e.to,e.label]), [['s','a','4'],['a','t','2']]);
+ assert.ok(updated.scene.edges.some(e => e.from === 't' && e.to === 'a' && e.label === '2' && e.state === 'tree'));
+ assert.equal(flow.at(-1).vars.总流量,6);
+ assert.equal(last('graph/max-flow',[0,0,0,0]).vars.总流量,0);
+ for(let mask=0;mask<16;mask++) {
+   const input=Array.from({length:4},(_,i)=>(mask>>i)&1);
+   const matching=getAlgorithm('graph/bipartite').generate(input);
+   const expected=(input[0]&&input[3])||(input[1]&&input[2]) ? 2 : mask ? 1 : 0;
+   assert.equal(matching.at(-1).scene.edges.filter(e=>e.state==='tree').length,expected);
+   for(const stage of matching) {
+     const fixed=stage.scene.edges.filter(e=>e.state==='tree');
+     assert.equal(new Set(fixed.map(e=>e.from)).size,fixed.length);
+     assert.equal(new Set(fixed.map(e=>e.to)).size,fixed.length);
+   }
+ }
+ assert.deepEqual(last('geometry/intersection',[0,0,4,4,0,4,4,0]).scene.plane.intersection,{x:2,y:2});
+ assert.match(last('geometry/intersection',[0,0,1,0,1,0,3,0]).caption,/两条线段相交/);
  assert.match(last('geometry/intersection',[0,0,1,0,2,0,3,0]).caption,/不相交/);
  for(const a of [[1,2,3,4],[0,0,0,0],[1,2,3],[3,-2]]){
    const dft=last('fft/dft',a).scene.nodes.map(n=>n.value);
    const padded=[...a]; while(padded.length&(padded.length-1))padded.push(0);
    const dftPadded=last('fft/dft',padded).scene.nodes.map(n=>n.value);
-   const fft=last('fft/fft',a).scene.aux.nodes.map(n=>n.value);
+   const trace=getAlgorithm('fft/fft').generate(a);
+   const firstPair=trace[1].scene;
+   assert.equal(firstPair.nodes.length,4);
+   assert.equal(firstPair.edges.length,4);
+   assert.equal(firstPair.aux.nodes.filter(n=>n.state==='active').length,2);
+   const fft=trace.at(-1).scene.aux.nodes.map(n=>n.value);
    assert.deepEqual(fft,dftPadded,`FFT mismatch for ${a}; DFT ${dft}`);
  }
  assert.match(last('fft/polynomial',[2,1,2,3]).caption,/17/);
  assert.match(last('oi/backtracking',[7,2,3,4]).caption,/找到/);
  assert.match(last('oi/backtracking',[20,2,3,4]).caption,/不存在/);
- assert.match(last('geometry/hull',[0,0,2,0,2,2,0,2,1,1]).caption,/凸包顶点/);
+ assert.equal(last('geometry/hull',[0,0,2,0,2,2,0,2,1,1]).scene.teaching.facts[0].value,'A → B → C → D');
  assert.equal(last('oi/priority-queue',[4,1,7,3]).vars.已取出,'7, 4, 3, 1');
  assert.equal(last('oi/multiway-merge',[7,1,5,4,2,8]).vars.输出,'1, 2, 4, 5, 7, 8');
  for(const a of [[1,2,3],[2,2,2],[5,4,3,2,1]]) {

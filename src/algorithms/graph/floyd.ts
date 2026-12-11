@@ -164,6 +164,18 @@ int main() {
           phase,
           {
             ...graphScene(nodes, edges, `中转顶点 ${ck >= 0 ? VEX[ck] : '—'}　已更新 ${updates} 处`),
+            teaching: {
+              title: phase,
+              detail: ci >= 0 && cj >= 0 && ck >= 0
+                ? '把经过中转点的两段距离相加。若比之前记录的距离更短，就更新距离表。'
+                : ck >= 0 ? '固定一个中转点，依次比较经过它的路线能否缩短各对顶点之间的距离。'
+                  : anchor === 'init' ? '先用直接连线的权值填表。∞ 表示还没有找到路线。' : '现在可以按起点所在行、终点所在列读出最短距离。',
+              facts: ci >= 0 && cj >= 0 && ck >= 0 ? [
+                { label: '途经路线', value: `${VEX[ci]} → ${VEX[ck]} → ${VEX[cj]}` },
+                { label: '两段长度相加', value: `${show(d[ci][ck])} + ${show(d[ck][cj])} = ${show(d[ci][ck] + d[ck][cj])}` },
+                { label: '距离表中的结果', value: dText },
+              ] : ck >= 0 ? [{ label: '本轮中转点', value: VEX[ck] }] : [],
+            },
             distanceMatrix: { labels: VEX.slice(0, n), values: d.map((row) => row.map(show)),
               k: ck < 0 ? null : ck, i: ci < 0 ? null : ci, j: cj < 0 ? null : cj, updated: improved },
           },
