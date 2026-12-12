@@ -3,7 +3,8 @@ import { forwardRef, useId, useLayoutEffect, useRef, useState, type ReactNode } 
 import type { EdgeState, ListLink, NodeState, Scene, SceneEdge } from '../engine/types';
 import { layoutGraph, layoutTree, type LayoutPoint } from '../engine/layout';
 import { GraphDetails } from './GraphDetails';
-import { PlaneSvg, TeachingLegend, TeachingStep } from './TeachingGraph';
+import { PlaneSvg, TeachingLegend, TeachingNetwork, TeachingStep } from './TeachingGraph';
+import { FftButterfly } from './FftButterfly';
 
 const COLOR: Record<NodeState, { fill: string; stroke: string }> = {
   default: { fill: '#E6F1FB', stroke: '#85B7EB' },
@@ -41,18 +42,22 @@ const NODE_R = 21;
 
 interface Props {
   scene: Scene;
+  phase?: string;
   fullscreenControls?: ReactNode;
   onFullscreen?: () => void;
   fullscreenError?: string;
 }
 
 /** SVG 舞台：图元 id 稳定 + CSS transform 过渡 = 简化版 FLIP，交换/插入自带位移动画。 */
-export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, fullscreenControls, onFullscreen, fullscreenError }, ref) {
+export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, phase, fullscreenControls, onFullscreen, fullscreenError }, ref) {
   const t = useTranslate();
   const isTreeGraph = scene.kind === 'tree' || scene.kind === 'graph';
   const canvasRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
+  const [actual, setActual] = useState(false);
+  const showActual = !!scene.flow && actual;
+  useLayoutEffect(() => { if (!scene.flow) setActual(false); }, [!!scene.flow]);
   const [hintRight, setHintRight] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [selectedVertex, setSelectedVertex] = useState<string | null>(null);
@@ -111,11 +116,16 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, f
   }, [scene]);
 
   return (
-    <div className="panel stage" ref={ref}>
+    <div className={'panel stage' + (scene.teaching ? ' teaching-stage' : '')} ref={ref}>
       <div className="stage-head">
-        <span>{t("动画舞台")}</span>
+        <span>{t(scene.teaching && phase ? phase : '动画舞台')}</span>
+        {scene.flow && <span className="flow-total">{t('总流量')} <b>{scene.flow.total}</b></span>}
+        {scene.flow && <div className="flow-mode" role="group" aria-label={t('边的显示方式')}>
+          <button type="button" aria-pressed={!actual} onClick={() => setActual(false)}>{t('剩余容量')}</button>
+          <button type="button" aria-pressed={actual} onClick={() => setActual(true)}>{t('流量 / 容量')}</button>
+        </div>}
         <div className="stage-head-actions">
-          <span className="muted">{t(scene.note ?? '')}</span>
+          {scene.note && <span className="muted">{t(scene.note)}</span>}
           {onFullscreen && <button className="fullscreen-button" onClick={onFullscreen}
             title={t(fullscreen ? '退出全屏 (F / Esc)' : '进入全屏 (F)')}
             aria-label={t(fullscreen ? '退出全屏' : '进入全屏')} aria-pressed={fullscreen}>
@@ -128,9 +138,19 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, f
       {fullscreenError && <p className="error" role="alert">{t(fullscreenError)}</p>}
       <div className="stage-viewport" ref={viewportRef}>
         <div className="stage-content" ref={contentRef}>
-        {scene.teaching && <TeachingStep teaching={scene.teaching} />}
-        <div className={'stage-canvas' + (scene.teaching?.legend ? ' teaching-canvas' : '') + (scene.teaching?.legend && scene.nodes.length > 6 ? ' teaching-wide' : '')} ref={canvasRef} onScroll={syncHint}>
-          {scene.plane ? <PlaneSvg scene={scene} plane={scene.plane} /> : scene.huffman ? <div className="graph-details-stage">
+        {scene.teaching && <TeachingStep teaching={showActual ? {
+          ...scene.teaching, detail: '数字左边是已送流量，右边是容量。把从源点流出的量相加，再与汇点收到的量核对。',
+          facts: ['s', 't'].map((name, i) => ({
+            label: i ? '汇点收到' : '源点送出',
+            value: scene.flow!.channels.filter(c => (i ? c.to : c.from) === name)
+              .map(c => c.used)
+              .join(' + ') + ' = ' + scene.flow!.total,
+          })),
+        } : scene.teaching} splitDirections={!!scene.flow?.sent && !actual} />}
+        <div className={'stage-canvas' + (scene.teaching ? ' teaching-canvas' : '')} ref={canvasRef} onScroll={syncHint}>
+          {scene.fft ? <FftButterfly data={scene.fft} />
+            : scene.traversal || scene.distanceMatrix || scene.flow || scene.matching ? <TeachingNetwork scene={scene} actual={showActual} />
+            : scene.plane ? <PlaneSvg scene={scene} plane={scene.plane} /> : scene.huffman ? <div className="graph-details-stage">
             <div className="graph-details-graph"><TreeGraphSvg scene={pathScene} compact onSelectVertex={setSelectedVertex}
               vertexLabels={new Map(scene.huffman.rows.map(({ id, symbol }) => [id, symbol]))} /></div>
             <div className="graph-details">
@@ -144,7 +164,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, f
               </table>
               <p className="graph-detail-note">{t("左边为 0，右边为 1。选择叶子或表中字符可高亮编码路径。")}</p>
             </div>
-          </div> : scene.distanceMatrix || scene.primTable || scene.disjointSet ? <div className="graph-details-stage">
+          </div> : scene.primTable || scene.disjointSet ? <div className="graph-details-stage">
             <div className="graph-details-graph"><TreeGraphSvg scene={scene} compact /></div>
             <GraphDetails scene={scene} />
           </div> : scene.shortestPath ? <div className="shortest-path-stage">
@@ -180,7 +200,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, f
               return (
                 <span
                   key={n.id}
-                  className="aux-cell"
+                  className="aux-cell" data-state={n.state}
                   style={{ background: c.fill, borderColor: c.stroke }}
                   title={t(n.label)}
                 >
@@ -205,14 +225,17 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, f
         {hintRight && <span className="scroll-hint" aria-hidden="true" />}
       </div>
       <div className="legend">
-        {scene.teaching?.legend ? <TeachingLegend items={scene.teaching.legend} /> : scene.huffman ? <>
+        {showActual ? <TeachingLegend items={[{ state: 'tree', label: '已有流量' }, { state: 'default', label: '暂未送流' },
+          ...(scene.flow?.reachable ? [{ state: 'candidate' as const, label: '已用满的出口' }] : [])]} />
+        : scene.traversal ? <TeachingLegend items={[
+          { state: 'active', label: scene.aux?.layout === 'queue' ? '当前扩展' : '当前调用' },
+          { state: 'tree', label: '已发现' }, { state: 'candidate', label: scene.aux?.layout === 'queue' ? '检查 / 新入队' : scene.traversal.focus?.action === 'return' ? '刚刚退出' : '正在检查' },
+        ]}/> : scene.flow?.reachable ? <TeachingLegend items={[...scene.teaching!.legend!, { state: 'tree', label: '可撤回' }]} />
+          : scene.teaching?.legend ? <TeachingLegend items={scene.teaching.legend} /> : scene.huffman ? <>
           <span className="legend-item"><i style={{ background: EDGE_COLOR.active }} />{t("所选编码路径")}</span>
-        </> : scene.distanceMatrix ? <>
-          <span className="legend-item"><i style={{ background: COLOR.active.fill, borderColor: COLOR.active.stroke }} />{t("中转顶点／D[i][k]")}</span>
-          <span className="legend-item"><i style={{ background: COLOR.min.fill, borderColor: COLOR.min.stroke }} />D[k][j]</span>
-          <span className="legend-item"><i style={{ borderColor: EDGE_COLOR.active }} />{t("目标 D[i][j]")}</span>
-          <span className="legend-item"><i style={{ background: COLOR.insert.fill, borderColor: COLOR.insert.stroke }} />{t("本步更新")}</span>
-        </> : scene.primTable || scene.disjointSet ? <>
+        </> : scene.distanceMatrix ? <TeachingLegend items={[
+          { state: 'active', label: '到中转点' }, { state: 'candidate', label: '从中转点出发' }, { state: 'tree', label: scene.distanceMatrix.updated ? '已更新的距离' : '目标格' },
+        ]}/> : scene.primTable || scene.disjointSet ? <>
           <span className="legend-item"><i style={{ background: EDGE_COLOR.tree }} />{t("已选生成树边")}</span>
           <span className="legend-item"><i style={{ background: EDGE_COLOR.candidate }} />{t("候选边／最小候选")}</span>
           <span className="legend-item"><i style={{ background: EDGE_COLOR.active }} />{t("正在考察")}</span>

@@ -22,6 +22,39 @@ try {
  assert.ok(updated.scene.edges.some(e => e.from === 't' && e.to === 'a' && e.label === '2' && e.state === 'tree'));
  assert.equal(flow.at(-1).vars.总流量,6);
  assert.equal(last('graph/max-flow',[0,0,0,0]).vars.总流量,0);
+ for (const n of [4, 5]) {
+   for (const {scene} of getAlgorithm('graph/floyd').generate([n])) {
+     const { i, j, k, legs, values } = scene.distanceMatrix;
+     if (i === null) continue;
+     for (const [leg, [from, to]] of [[i, k], [k, j]].entries()) {
+       const route = legs[leg];
+       assert.equal(route[0], scene.nodes[from].id);
+       assert.equal(route.at(-1), scene.nodes[to].id);
+       const weights = route.slice(1).map((v, index) => {
+         const edge = scene.edges.find(e => e.from === route[index] && e.to === v);
+         assert.ok(edge);
+         return Number(edge.label);
+       });
+       assert.equal(weights.reduce((a, b) => a + b, 0), Number(values[from][to]));
+     }
+   }
+ }
+ for (const input of [[0,0,0,0],[20,20,20,20],[4,3,2,5],[10,1,0,15],[1,0,0,0]]) {
+   const steps = getAlgorithm('graph/max-flow').generate(input);
+   for (const {scene: {flow: {channels, total, reachable}}} of steps) {
+     const balance = {s:0, a:0, b:0, t:0};
+     for (const {used, capacity, from, to} of channels) {
+       assert.ok(used >= 0 && used <= capacity);
+       balance[from] -= used;
+       balance[to] += used;
+     }
+     assert.deepEqual(balance, {s:total ? -total : 0, a:0, b:0, t:total});
+     if (reachable) {
+       const cut = channels.filter(c => reachable.includes(c.from) && !reachable.includes(c.to));
+       assert.equal(cut.reduce((sum, c) => sum + c.capacity, 0), total);
+     }
+   }
+ }
  for(let mask=0;mask<16;mask++) {
    const input=Array.from({length:4},(_,i)=>(mask>>i)&1);
    const matching=getAlgorithm('graph/bipartite').generate(input);

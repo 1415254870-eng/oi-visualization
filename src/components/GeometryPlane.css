@@ -1,0 +1,26 @@
+.teaching-canvas .teaching-plane {
+  display: block;
+  width: min(100%, 490px);
+  height: auto;
+  margin: auto;
+  background: #fbfdff;
+  border-radius: 6px;
+}
+.geometry-grid text { font-size: 14px; font-weight: 600; text-anchor: middle; fill: #536784; }
+.geometry-grid .geometry-ticks text { font-size: 12px; font-weight: 500; fill: #627793; }
+.teaching-plane .teaching-point text { fill: inherit; font-size: 16px; font-weight: 750; stroke: none; }
+.teaching-plane .teaching-point .teaching-coordinate { font-size: 14px; font-weight: 550; }
+@media (max-width: 560px) {
+  .teaching-plane .teaching-point text { font-size: 18px; }
+  .teaching-plane .teaching-point .teaching-coordinate { font-size: 15.5px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .geometry-edge, .geometry-turn path[pathLength] {
+    stroke-dasharray: 1;
+    animation: geometry-draw 350ms ease-out;
+  }
+  .geometry-intersection { animation: geometry-reveal 300ms ease-out; }
+  .teaching-plane .teaching-point circle { transition: fill .22s, stroke .22s; }
+}
+@keyframes geometry-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes geometry-reveal { from { opacity: .15; } to { opacity: 1; } }

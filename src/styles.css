@@ -1096,28 +1096,3 @@ select:hover { border-color: #d8dbe3; }
   .algo-card:hover { transform: none; }
   * { animation-duration: 0.01ms !important; }
 }
-.teaching-step {
-  margin-bottom: 10px;
-  padding: 11px 14px;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: var(--radius-inner);
-  background: var(--surface);
-}
-.teaching-step p { margin: 0; font-size: 13px; line-height: 1.55; overflow-wrap: anywhere; }
-.teaching-step .teaching-title { margin-bottom: 3px; color: var(--ink); font-size: 15px; font-weight: 700; }
-.teaching-facts { display: flex; gap: 6px 10px; flex-wrap: wrap; margin: 9px 0 0; }
-.teaching-facts > div { padding: 4px 8px; border-radius: 6px; background: var(--code-bg); min-width: 0; }
-.teaching-facts dt { color: var(--muted); font-size: 11px; }
-.teaching-facts dd { margin: 1px 0 0; font-size: 13px; font-weight: 650; overflow-wrap: anywhere; }
-.teaching-canvas svg { min-width: 0; max-width: 100%; margin-inline: auto; }
-.teaching-canvas.teaching-wide svg { min-width: 460px; }
-.teaching-axes path { stroke: #A8B3C4; stroke-width: 1.2; fill: none; }
-.teaching-axes text { fill: #5F6B7D; font-size: 12px; }
-.teaching-point text { fill: #243750; font-size: 15px; font-weight: 700; paint-order: stroke; stroke: #F8FAFC; stroke-width: 3px; }
-.teaching-point .teaching-coordinate { font-size: 12px; font-weight: 500; }
-.legend-item .teaching-swatch { width: 17px; height: 0; border: 0; border-top: 3px solid currentColor; }
-.legend-item .teaching-swatch:is(.candidate, .removed) { border-top-style: dashed; }
-.teaching-slot { margin-right: 4px; color: var(--muted); font-size: 10px; }
-.stage:fullscreen .teaching-step { max-width: var(--intrinsic-width, 560px); }
-.stage:fullscreen .teaching-canvas svg { min-width: 0; max-width: none; }

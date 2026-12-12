@@ -1,6 +1,6 @@
 import { useTranslate } from '../i18n';
 import { useLayoutEffect, type RefObject } from 'react';
-import { getAlgorithm } from '../algorithms/registry';
+import { categories, getAlgorithm } from '../algorithms/registry';
 import { usePlayer } from '../engine/player';
 import { restoreScroll } from '../engine/scroll';
 import { comparisonReplayPath, navigate, type ComparisonReplay } from '../engine/router';
@@ -22,8 +22,8 @@ interface Props {
 }
 
 function PlayerStage({ stageRef, onFullscreen, fullscreenError }: Pick<Props, 'stageRef' | 'onFullscreen' | 'fullscreenError'>) {
-  const scene = usePlayer((state) => state.trace[state.step]?.scene);
-  return scene ? <Stage ref={stageRef} scene={scene} onFullscreen={onFullscreen} fullscreenError={fullscreenError} fullscreenControls={<Controls fullscreen />} /> : null;
+  const step = usePlayer((state) => state.trace[state.step]);
+  return step ? <Stage ref={stageRef} scene={step.scene} phase={step.phase} onFullscreen={onFullscreen} fullscreenError={fullscreenError} fullscreenControls={<Controls fullscreen />} /> : null;
 }
 
 function PlayerVariables() {
@@ -34,6 +34,7 @@ function PlayerVariables() {
 export function AlgorithmPage({ slug, comparison, stageRef, onFullscreen, fullscreenError, mobileTab, onNavigate }: Props) {
   const t = useTranslate();
   const algo = getAlgorithm(slug);
+  const chapter = categories.find(c => c.slugs.includes(slug))?.title;
 
   // 绘制前恢复滚动位置：配合 Catalog 里的 rememberScroll，连点算法时页面不跳回顶部
   useLayoutEffect(() => { restoreScroll(); }, [slug]);
@@ -44,11 +45,11 @@ export function AlgorithmPage({ slug, comparison, stageRef, onFullscreen, fullsc
     <div className="workbench" data-tab={mobileTab}>
       <div className="grid">
         <header className="page-head">
-          <div className="breadcrumb">{t(algo.chapter)} <span>/</span> {t(algo.title)}</div>
+          <div className="breadcrumb">{t(chapter ?? algo.chapter)} <span>/</span> {t(algo.title)}</div>
           <div className="title-row">
             <h1>{t(algo.title)}</h1>
             <span className="tag">{t(algo.complexity.time)}</span>
-            <span className="tag">{t("空间 ")}{t(algo.complexity.space)}</span>
+            {algo.complexity.space !== '依具体演示而定' && <span className="tag">{t("空间 ")}{t(algo.complexity.space)}</span>}
             {algo.complexity.extra && <span className="tag">{t(algo.complexity.extra)}</span>}
             <span className="tag soft">{t(algo.difficulty)}</span>
             {comparison && <button type="button" className="mini" onClick={() => navigate(comparisonReplayPath(comparison))}>{t("返回对比")}</button>}

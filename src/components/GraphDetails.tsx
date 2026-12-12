@@ -19,11 +19,6 @@ export function GraphDetails({ scene }: { scene: Scene }) {
           })}
         </tr>)}</tbody>
       </table>
-      <div className="graph-detail-note">
-        {t(comparing ? <>{t("经 ")}{t(labels[k])}：<span className="matrix-left">D[{t(labels[i])}][{t(labels[k])}] = {t(values[i][k])}</span> + <span className="matrix-right">D[{t(labels[k])}][{t(labels[j])}] = {t(values[k][j])}</span>
-          <br />{t(updated ? '更新后' : '保持')} D[{t(labels[i])}][{t(labels[j])}] = {t(values[i][j])}
-        </> : k !== null ? `本轮允许经过中转顶点 ${labels[k]}，依次比较各顶点对的距离。` : '无直接路径记为 ∞，自己到自己的距离为 0。')}
-      </div>
     </div>;
   }
   if (scene.primTable) {

@@ -1,0 +1,162 @@
+.fft-diagram {
+  --fft-blue: #225efc;
+  --fft-amber: #b65a05;
+  --fft-green: #13795b;
+  width: min(100%, 580px);
+  margin-inline: auto;
+  text-align: center;
+  color: #465c77;
+  container-type: inline-size;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.stage:fullscreen .fft-diagram { width: 560px; }
+.stage-canvas:has(> .fft-diagram) { background: #fbfdff; }
+.stage-canvas .fft-diagram svg { width: 100%; min-width: 0; max-width: none; fill: none; }
+.fft-diagram path { vector-effect: non-scaling-stroke; }
+.stage:has(.fft-diagram) .teaching-swatch.candidate { border-top-style: solid; }
+.stage-canvas:has(> .fft-diagram) + .aux-wrap {
+  display: grid;
+  container-type: inline-size;
+  gap: 5px;
+  padding: 6px;
+  background: #fbfdff;
+  border-style: solid;
+}
+.stage:fullscreen .stage-canvas:has(> .fft-diagram) + .aux-wrap { width: 560px; }
+.stage:has(.fft-diagram) .aux-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.stage:has(.fft-diagram) .aux-cell {
+  font-size: clamp(10px, 4.25cqi, 12px);
+  padding: 0 2px;
+  white-space: nowrap;
+  background: white !important;
+  border-color: #cfdae7 !important;
+}
+.stage:has(.fft-diagram) .aux-cell[data-state='active'] {
+  background: #e9f9f2 !important;
+  border-color: #74c5a6 !important;
+  color: #0b6249;
+  font-weight: 650;
+}
+@container (min-width: 520px) {
+  .stage:has(.fft-diagram) .aux-row:has(:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.fft-reorder, .fft-spectrum, .fft-flow {
+  height: 206px;
+  display: grid;
+  align-items: center;
+}
+.fft-reorder { grid-template-rows: auto 1fr 60px 1fr auto; }
+.fft-positions, .fft-bars { display: flex; }
+.fft-positions > div, .fft-bars > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+.fft-reorder .fft-positions:last-of-type > div { flex-direction: column-reverse; }
+.fft-positions b {
+  width: min(86%, 68px);
+  padding: 3px 0;
+  border: 1px solid #cfdbe9;
+  border-radius: 6px;
+  background: white;
+  font-size: 16px;
+  line-height: 1.4;
+  color: #28435f;
+}
+.fft-positions b.fft-padding { border-style: dashed; color: #647995; }
+.fft-positions .fft-example b { color: white; background: var(--fft-blue); border-color: var(--fft-blue); }
+.fft-example span { color: var(--fft-blue); font-weight: 700; }
+.stage-canvas .fft-reorder svg { height: 62px; stroke: #b2c3d9; stroke-width: 1.75; }
+.fft-reorder path.fft-trace { stroke: var(--fft-blue); stroke-width: 3; }
+
+.fft-flow {
+  grid-template-columns: 26% 44% 30%;
+  grid-template-rows: 30px minmax(0, 1fr);
+  font-size: clamp(12px, 3cqi, 14px);
+}
+.fft-inputs, .fft-outputs {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 40% 40%;
+  align-items: center;
+  align-content: space-between;
+}
+.fft-inputs > div, .fft-outputs > div {
+  border: 1px solid;
+  border-radius: 9px;
+  padding: 6px 2px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+.fft-upper { color: var(--fft-blue); }
+.fft-lower, .fft-multiply, .fft-factor, .fft-product { color: var(--fft-amber); }
+.fft-inputs .fft-upper { background: #edf3ff; border-color: #95b7ff; }
+.fft-inputs .fft-lower { background: #fff6e9; border-color: #efbb7b; }
+.fft-outputs > div { background: #e9f9f2; border-color: #74c5a6; color: var(--fft-green); }
+.fft-inputs b, .fft-outputs b {
+  color: #17324b;
+  display: block;
+  font-size: clamp(15px, 3.8cqi, 19px);
+  overflow-wrap: anywhere;
+}
+.fft-factor { font-weight: 650; }
+.fft-links { height: 100%; position: relative; }
+.stage-canvas .fft-links svg { position: absolute; inset: 0; height: 100%; stroke: currentColor; stroke-width: 2.5; }
+.fft-links .fft-bridge { stroke: #fbfdff; stroke-width: 8; }
+.fft-multiply, .fft-product {
+  position: absolute;
+  line-height: 1.3;
+}
+.fft-multiply {
+  left: 15%;
+  top: 80%;
+  transform: translate(-50%, -50%);
+  padding: 2px 4px;
+  background: white;
+  border: 1px solid #e6a65e;
+  border-radius: 5px;
+}
+.fft-product { width: 100%; left: 0; bottom: 0; font-size: clamp(10px, 4.25cqi, 14px); }
+
+.fft-spectrum { align-content: space-between; }
+.fft-bars {
+  height: 108px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid #9cb1c9;
+  background: repeating-linear-gradient(to top, transparent 0 26px, #e2ebf5 26px 27px);
+}
+.fft-bars > div { justify-content: flex-end; position: relative; }
+.fft-bars b { color: var(--fft-green); margin-bottom: 2px; }
+.fft-bars i {
+  flex: none;
+  width: min(55%, 46px);
+  background: var(--fft-green);
+  border-radius: 5px 5px 0 0;
+  transform-origin: bottom;
+}
+.fft-bars span { position: absolute; top: calc(100% + 3px); }
+
+@container (max-width: 390px) {
+  .fft-flow { grid-template-columns: 27% 40% 33%; }
+  .fft-inputs b, .fft-outputs b { font-size: clamp(11px, 4cqi, 14px); }
+  .fft-multiply { padding-inline: 2px; }
+  .fft-bars b { font-size: clamp(10px, 3.8cqi, 13px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fft-links svg { animation: fft-draw .36s ease-out; }
+  .fft-reorder svg { animation: fft-permute .4s ease-out; }
+  .fft-outputs > div { animation: fft-write .46s ease-out; }
+  .fft-bars i { animation: fft-grow .3s ease-out; }
+}
+@keyframes fft-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes fft-permute { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+@keyframes fft-write { 0%, 50% { opacity: .55; } to { opacity: 1; } }
+@keyframes fft-grow { from { transform: scaleY(0); } }

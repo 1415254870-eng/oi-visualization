@@ -16,6 +16,7 @@ export function CodePane({ algo }: { algo: AlgorithmMeta }) {
   const lines = useMemo(() => algo.codeForInput?.(p.lang, p.input) ?? algo.code[p.lang] ?? algo.code.cpp,
     [algo, p.lang, p.input]);
   const activeAnchor = usePlayer((state) => state.trace[state.step]?.anchor);
+  const activeLine = lines.findIndex(l => l.anchor === activeAnchor) + 1;
   const tokenLines = useMemo(() => lines.map((line) => tokenize(
     line.text.replace(/"((?:\\.|[^"\\])*)"/g, (literal, message: string) => {
       const translated = t(message);
@@ -134,7 +135,7 @@ export function CodePane({ algo }: { algo: AlgorithmMeta }) {
       </header>
 
       <div className="code-toolbar">
-        <span>{t("当前执行：")}<code>{t(activeAnchor ?? '—')}</code></span>
+        <span>{t("当前执行：")}<code>{activeAnchor && activeLine ? t(`第 ${activeLine} 行`) : t(activeAnchor ?? '—')}</code></span>
         <span className="panel-actions">
           <button className="mini" onClick={copy}>{t(copied ? '已复制' : '复制')}</button>
           <button className="mini" onClick={download}>{t("下载")}</button>

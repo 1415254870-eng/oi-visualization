@@ -116,7 +116,7 @@ export const bfsGraph: AlgorithmMeta = {
     const order: number[] = [];
     const dist: number[] = Array(n).fill(-1);
 
-    const push = (anchor: string, phase: string, caption: string, cur = -1) => {
+    const push = (anchor: string, phase: string, caption: string, cur = -1, neighbor = -1) => {
       const nodes = vertices.map((v, i) =>
         nodeAt(ids[i], v, custom ? undefined : POS[i].x, custom ? undefined : POS[i].y, visited[i] ? 'visited' : 'default', undefined, i === cur ? '当前' : undefined),
       );
@@ -133,16 +133,22 @@ export const bfsGraph: AlgorithmMeta = {
           {
             ...graphScene(nodes, edges, `从 ${vertices[source]} 出发，已标记 ${visited.filter(Boolean).length} 个顶点`),
             graphTrace: 'traversal',
+            traversal: {
+              order: order.map(v => vertices[v]),
+              current: ids[cur],
+              focus: neighbor < 0 ? undefined : { from: ids[cur], to: ids[neighbor], action: anchor === 'check' ? 'skip' : 'discover' },
+            },
             teaching: {
-              title: phase,
-              detail: anchor === 'done'
-                ? '队列为空时，从这个起点能走到的顶点已经处理完。'
-                : '从队头取点，发现新邻居就排到队尾。先发现的点先扩展，所以搜索按距离一层层向外推进。',
-              facts: [
-                { label: '正在扩展', value: cur < 0 ? '—' : vertices[cur] },
-                { label: '接下来扩展的顺序', value: queue.map(v => vertices[v]).join(' → ') || '队列为空' },
-                { label: '访问顺序', value: order.map(v => vertices[v]).join(' → ') || '尚未访问' },
-              ],
+              title: anchor === 'enqueue' ? `从 ${vertices[cur]} 发现 ${vertices[neighbor]}，排到队尾`
+                : anchor === 'check' ? `${vertices[cur]} → ${vertices[neighbor]}，跳过`
+                : anchor === 'dequeue' ? `取出队头 ${vertices[cur]}`
+                : anchor === 'visit' ? `访问 ${vertices[cur]}，距起点 ${dist[cur]} 条边`
+                : anchor === 'init' ? `从 ${vertices[source]} 开始，先把它放进队列` : '队列已空，搜索结束',
+              detail: anchor === 'enqueue' ? `${vertices[neighbor]} 距起点 ${dist[neighbor]} 条边。入队时就标记，避免其他顶点把它重复加入。`
+                : anchor === 'check' ? `${vertices[neighbor]} 已经被发现，队列保持不变。继续看 ${vertices[cur]} 的下一个邻居。`
+                : anchor === 'visit' ? `把 ${vertices[cur]} 记入访问顺序，接着检查它的邻居。先入队的顶点先访问。`
+                : anchor === 'init' ? '每次取出最早排队的顶点，把新发现的邻居排到最后。这样就能一层层向外找。'
+                : caption,
             },
             aux: {
               label: 'BFS 待扩展顶点队列',
@@ -157,7 +163,7 @@ export const bfsGraph: AlgorithmMeta = {
           {
             队列: queue.map((v) => vertices[v]).join(' ') || '空',
             当前顶点: cur >= 0 ? vertices[cur] : '—',
-            当前层: cur >= 0 && dist[cur] >= 0 ? dist[cur] : '—',
+            当前层: cur >= 0 && dist[cur] >= 0 ? dist[cur] + 1 : '—',
             遍历序列: order.map((v) => vertices[v]).join('') || '空',
           },
           caption,
@@ -180,14 +186,14 @@ export const bfsGraph: AlgorithmMeta = {
         if (!pairs.some(([a, b]) => (a === u && b === w) || (a === w && b === u))) continue;
         if (visited[w]) {
           skipped.add(eKey(u, w));
-          push('check', '跳过已访问', `邻接点 ${vertices[w]} 已访问过，跳过，继续看下一个邻接点。`, u);
+          push('check', '跳过已访问', `邻接点 ${vertices[w]} 已访问过，跳过，继续看下一个邻接点。`, u, w);
           continue;
         }
         visited[w] = true;
         dist[w] = dist[u] + 1;
         queue.push(w);
         parents[w] = u;
-        push('enqueue', '发现并入队', `${vertices[w]} 未被访问，标记 visited 后入队，距离为 ${dist[w]}。`, u);
+        push('enqueue', '发现并入队', `${vertices[w]} 未被访问，标记 visited 后入队，距离为 ${dist[w]}。`, u, w);
       }
     }
     const remaining = vertices.filter((_, index) => !visited[index]);

@@ -42,19 +42,21 @@ export function crossTrace(input: number[]): TraceStep[] {
   const x = b.x - a.x, y = b.y - a.y, u = c.x - a.x, v = c.y - a.y;
   const area = cross(a, b, c);
   step(steps, 0, '找方向', plane(points, edges, [a]), '以 A 为转动的起点',
-    '先顺着蓝色箭头看向 B，再朝橙色箭头指向的 C 转动。', legend);
+    '先顺着蓝色箭头看向 B，再朝橙色箭头指向的 C 转动。', legend,
+    [fact('起点 A', label(a)), fact('方向 AB 指向', label(b)), fact('方向 AC 指向', label(c))]);
   step(steps, 0, '找方向', plane(points, edges, points), '读出两个向量的横向和纵向变化',
     '每个向量都用终点坐标减去起点 A 的坐标。', legend,
     [fact('向量 AB', label({ x, y })), fact('向量 AC', label({ x: u, y: v }))]);
   step(steps, 1, '算叉积', plane(points, edges, points), '交叉相乘，再相减',
     '只需要看叉积的正负，便能判断旋转方向。', legend,
     [fact('AB.x × AC.y − AB.y × AC.x', `(${x} × ${v}) − (${y} × ${u}) = ${area}`)]);
-  const detail = (x === 0 && y === 0) || (u === 0 && v === 0)
+  const zero = (x === 0 && y === 0) || (u === 0 && v === 0);
+  const detail = zero
     ? '其中一条向量长度为 0，叉积为 0，无法定义旋转方向。'
     : area === 0 ? '两条向量在同一条直线上。'
     : area > 0 ? '从蓝色箭头转向橙色箭头，最短转动方向是逆时针。'
     : '从蓝色箭头转向橙色箭头，最短转动方向是顺时针。';
-  step(steps, 2, '得结论', plane(points, edges, [c]), `叉积为 ${area}，判定为${direction(area)}`,
+  step(steps, 2, '得结论', plane(points, edges, [c]), zero ? '叉积为 0，有向量长度为 0' : `叉积为 ${area}，判定为${direction(area)}`,
     detail, legend, [fact('判定规则', '正数左转，负数右转，零为共线')], { 叉积: area });
   return steps;
 }
@@ -151,19 +153,19 @@ export function hullTrace(input: number[]): TraceStep[] {
 
 export function maxFlowTrace(input: number[]): TraceStep[] {
   const steps: TraceStep[] = [], names = ['s', 'a', 'b', 't'];
-  const capacities: SceneEdge[] = [];
+  const capacities: { from: string; to: string; capacity: number }[] = [];
   const residual = Array.from({ length: 4 }, () => Array<number>(4).fill(0));
   for (const [u, v, c] of [[0, 1, input[0]], [0, 2, input[1]], [1, 3, input[2]], [2, 3, input[3]], [1, 2, 1]]) {
     residual[u][v] = c;
-    capacities.push(edge(names[u], names[v]));
+    capacities.push({ from: names[u], to: names[v], capacity: c });
   }
   const legend: Legend = [
-    { state: 'active', label: '本轮使用的方向' }, { state: 'candidate', label: '限制本轮流量的边' },
-    { state: 'tree', label: '本轮增加的反向余量' }, { state: 'removed', label: '余量耗尽' },
+    { state: 'active', label: '本轮通路' }, { state: 'candidate', label: '瓶颈' },
+    { state: 'tree', label: '可撤回' }, { state: 'removed', label: '已用满' },
   ];
   const coords = [[0.08, 0.5], [0.50, 0.08], [0.50, 0.92], [0.92, 0.5]];
   let total = 0;
-  const draw = (path: number[] = [], bottleneck?: number, updated = false) => {
+  const draw = (path: number[] = [], amount?: number, updated = false, reachable?: string[]): Scene => {
     const pathEdges = path.slice(1).map((v, i) => [path[i], v]);
     const nodes = names.map((name, i) => nodeAt(name, name, ...coords[i] as [number, number],
       path.includes(i) ? 'active' : 'default', i === 0 ? '源点' : i === 3 ? '汇点' : undefined));
@@ -173,13 +175,16 @@ export function maxFlowTrace(input: number[]): TraceStep[] {
       const forward = pathEdges.some(([from, to]) => from === u && to === v);
       const reverse = updated && pathEdges.some(([from, to]) => from === v && to === u);
       if (value === 0 && !capacities.some(e => e.from === names[u] && e.to === names[v]) && !forward) continue;
-      const state = value === 0 ? 'removed' : forward ? (value === bottleneck ? 'candidate' : 'active') : reverse ? 'tree' : 'default';
+      const state = value === 0 ? 'removed' : forward ? (!updated && value === amount ? 'candidate' : 'active') : reverse ? 'tree' : 'default';
       edges.push(edge(names[u], names[v], String(value), state, true));
     }
-    return graphScene(nodes, edges);
+    const channels = capacities.map(c => ({
+      ...c, used: c.capacity - residual[names.indexOf(c.from)][names.indexOf(c.to)],
+    }));
+    return { ...graphScene(nodes, edges), flow: { route: path.map(v => names[v]), total, sent: updated, channels, reachable } };
   };
   step(steps, 0, '准备', draw(), '从源点 s 向汇点 t 送流量',
-    '顺着箭头走。边上的数字表示沿这个方向还可以送多少。', legend, [fact('当前总流量', total)]);
+    '从 s 沿箭头走到 t。数字是这条边还能通过的流量，遇到 0 就不能再走。', legend, [fact('起点', 's'), fact('终点', 't'), fact('目标', '让总流量尽量大')], { 总流量: total });
   while (true) {
     const prev = Array<number>(4).fill(-1), queue = [0];
     prev[0] = 0;
@@ -189,7 +194,16 @@ export function maxFlowTrace(input: number[]): TraceStep[] {
         queue.push(v);
       }
     }
-    if (prev[3] === -1) break;
+    if (prev[3] === -1) {
+      const reachable = queue.map(v => names[v]);
+      const cut = capacities.filter(e => reachable.includes(e.from) && !reachable.includes(e.to));
+      const bound = cut.map(e => e.capacity).join(' + ');
+      step(steps, 3, '得结论', draw([], undefined, false, reachable), `最大流为 ${total}，没有更多通路`,
+        '从 s 只能到达蓝色顶点。通往其他顶点的橙色边都已用满，容量之和就是流量上限。',
+        [{ state: 'candidate', label: '已用满的出口' }, { state: 'active', label: '从 s 可达' }],
+        [fact('出口', cut.map(e => e.from + '→' + e.to).join('、')), fact('出口容量之和', `${bound} = ${total}`), fact('最大流', total)], { 总流量: total });
+      break;
+    }
     const path = [3];
     let amount = Infinity;
     for (let v = 3; v !== 0; v = prev[v]) {
@@ -198,9 +212,10 @@ export function maxFlowTrace(input: number[]): TraceStep[] {
     }
     path.reverse();
     const route = path.map(v => names[v]).join(' → ');
-    step(steps, 1, '找路', draw(path, amount), `找到一条能送流量的路：${route}`,
+    const limits = path.slice(1).map((v, i) => residual[path[i]][v]);
+    step(steps, 1, '找路', draw(path, amount), `找到通路　${route}`,
       '沿路的每条边都要能通过。橙色边剩得最少，决定本轮最多能送多少。', legend,
-      [fact('本轮最多可送', amount), fact('当前总流量', total)]);
+      [fact('沿途余量', limits.join(' → ')), fact('本轮最多可送', `min(${limits.join(', ')}) = ${amount}`), fact('送出后总流量', `${total} + ${amount} = ${total + amount}`)], { 总流量: total, 瓶颈: amount });
     const changes: Fact[] = [];
     for (let i = 1; i < path.length; i++) {
       const u = path[i - 1], v = path[i], before = residual[u][v], back = residual[v][u];
@@ -208,14 +223,11 @@ export function maxFlowTrace(input: number[]): TraceStep[] {
       residual[v][u] += amount;
       changes.push(fact(`${names[u]}→${names[v]} / ${names[v]}→${names[u]}`, `${before} → ${residual[u][v]} / ${back} → ${residual[v][u]}`));
     }
-    const before = total;
     total += amount;
-    step(steps, 2, '更新余量', draw(path, undefined, true), `沿这条路送出 ${amount} 单位流量`,
-      '正向余量减少，反向余量增加。反向箭头表示以后可以撤回这部分流量，再改走别的路。', legend,
-      [fact('总流量', `${before} + ${amount} = ${total}`), ...changes], { 总流量: total });
+    step(steps, 2, '更新余量', draw(path, amount, true), `沿 ${route} 送出 ${amount} 单位流量`,
+      `每条正向边少 ${amount}，反向边多 ${amount}。绿色虚线表示以后能撤回多少，改走另一条路。`, legend,
+      changes, { 总流量: total, 本轮增加: amount });
   }
-  step(steps, 3, '得结论', draw(), `最大流为 ${total}`, '从 s 出发，已经没有一条余量都大于 0 的路能通到 t。',
-    legend, [fact('最大流', total)], { 总流量: total });
   return steps;
 }
 
@@ -226,31 +238,36 @@ export function matchingTrace(input: number[]): TraceStep[] {
     { state: 'default', label: '允许配对' },
   ];
   type Pair = [number, number];
-  const draw = (focus: Pair[] = []) => graphScene(
-    [0, 1, 2, 3].map(i => {
-      const left = i < 2, idx = i % 2;
-      const name = (left ? 'L' : 'R') + (idx + 1);
-      return nodeAt(name, name, left ? 0.15 : 0.85, idx === 0 ? 0.2 : 0.8,
-        focus.some(pair => pair[left ? 0 : 1] === idx) ? 'active' : 'default');
-    }),
-    input.flatMap((allowed, i) => {
-      if (!allowed) return [];
-      const u = Math.floor(i / 2), v = i % 2;
-      const state = focus.some(([l, r]) => l === u && r === v) ? 'candidate' : match[v] === u ? 'tree' : 'default';
-      return [edge(`L${u + 1}`, `R${v + 1}`, undefined, state)];
-    }));
+  const routeNames = (path: Pair[]) => path.flatMap(([l, r]) => [`L${l + 1}`, `R${r + 1}`]);
+  const draw = (focus: Pair[] = []): Scene => ({
+    matching: { route: routeNames(focus) },
+    ...graphScene(
+      [0, 1, 2, 3].map(i => {
+        const left = i < 2, idx = i % 2;
+        const name = (left ? 'L' : 'R') + (idx + 1);
+        return nodeAt(name, name, left ? 0.15 : 0.85, idx === 0 ? 0.2 : 0.8,
+          focus.some(pair => pair[left ? 0 : 1] === idx) ? 'active' : 'default');
+      }),
+      input.flatMap((allowed, i) => {
+        if (!allowed) return [];
+        const u = Math.floor(i / 2), v = i % 2;
+        const state = focus.some(([l, r]) => l === u && r === v) ? 'candidate' : match[v] === u ? 'tree' : 'default';
+        return [edge(`L${u + 1}`, `R${v + 1}`, undefined, state)];
+      })),
+  });
   const result = () => match.flatMap((u, v) => u === -1 ? [] : [`L${u + 1} ↔ R${v + 1}`]).join('，') || '无';
-  step(steps, 0, '准备', draw(), '给左边的 L 找右边的 R', '有连线才可以配对，每个点最多参加一对。', legend);
+  step(steps, 0, '准备', draw(), '给左边的 L 找右边的 R', '只有连线两端的点才能配对。每个点最多用一次，试着让配对数尽可能多。', legend,
+    [fact('可选连线', input.filter(Boolean).length), fact('当前配对', result())]);
   for (let start = 0; start < 2; start++) {
     const seen = [false, false];
     function search(u: number, path: Pair[]): Pair[] | undefined {
       for (let v = 0; v < 2; v++) if (input[u * 2 + v] && !seen[v]) {
         seen[v] = true;
         const route: Pair[] = [...path, [u, v]];
-        step(steps, 1, '找配对', draw(route), `试试让 L${u + 1} 和 R${v + 1} 配对`,
+        step(steps, path.length ? 2 : 1, '找配对', draw(route), path.length ? `尝试把 L${u + 1} 换到 R${v + 1}` : `试试让 L${u + 1} 和 R${v + 1} 配对`,
           match[v] === -1 ? '这个右侧点还空着，找到了可以增加配对的办法。'
             : `R${v + 1} 已经配给 L${match[v] + 1}，先看看它能不能换一个伙伴。`,
-          legend, [fact('当前配对', result())]);
+          legend, [fact('当前配对', result()), fact('尝试顺序', routeNames(route).join(' → '))]);
         if (match[v] === -1) return route;
         const alternative = search(match[v], route);
         if (alternative) return alternative;
@@ -259,13 +276,14 @@ export function matchingTrace(input: number[]): TraceStep[] {
     const path = search(start, []);
     if (!path) {
       step(steps, 2, '找配对', draw(), `L${start + 1} 暂时无法加入`,
-        '试过允许的连线，已经配对的点也无法换到空位。', legend, [fact('当前配对', result())]);
+        seen.some(Boolean) ? '所有可选伙伴都已有配对，且无法再换到空位。' : '这个点没有连到右边的任何点。', legend, [fact('当前配对', result())]);
       continue;
     }
     const before = result();
     for (const [u, v] of path) match[v] = u;
     step(steps, 3, '更新配对', draw(), path.length === 1 ? '加入一对' : '调整旧配对，再加入一对',
-      '找到空位后再一起更新。绿色实线表示更新后的配对。', legend,
+      path.length === 1 ? '目标还空着，直接配对。绿色实线表示配对成功。'
+        : `让 L${path[1][0] + 1} 改配 R${path[1][1] + 1}，腾出 R${path[0][1] + 1} 给 L${start + 1}。这样就多配成了一对。`, legend,
       [fact('更新前', before), fact('更新后', result())]);
   }
   const count = match.filter(x => x !== -1).length;
@@ -277,7 +295,12 @@ export function matchingTrace(input: number[]): TraceStep[] {
 type Complex = { re: number; im: number };
 const fmt = (z: Complex) =>
   `${(Math.abs(z.re) < 0.005 ? 0 : z.re).toFixed(2)} ${z.im >= -0.005 ? '+' : '−'} ${Math.abs(z.im).toFixed(2)}i`;
-const short = (z: Complex) => Math.abs(z.im) < 0.005 ? Number(z.re.toFixed(2)).toString() : fmt(z);
+function short(z: Complex) {
+  const re = Number(z.re.toFixed(2)), im = Number(z.im.toFixed(2));
+  if (!im) return String(re);
+  const imaginary = Math.abs(im) === 1 ? 'i' : `${Math.abs(im)}i`;
+  return `${re || ''}${im < 0 ? '−' : re ? '+' : ''}${imaginary}`;
+}
 
 export function fftTrace(input: number[]): TraceStep[] {
   const n = 2 ** Math.ceil(Math.log2(input.length));
@@ -287,14 +310,19 @@ export function fftTrace(input: number[]): TraceStep[] {
     order.push(original);
     return { re: input[original] ?? 0, im: 0 };
   });
-  const legend: Legend = [{ state: 'active', label: '本步读取并更新的两个位置' }];
-  function snapshot(pair?: { u: number; v: number; a: Complex; b: Complex }, done = false): Scene {
+  const legend: Legend = [
+    { state: 'active', label: '原值 A' }, { state: 'candidate', label: '乘积 T = W × B' },
+    { state: 'tree', label: '写回的值' },
+  ];
+  function snapshot(pair?: { u: number; v: number; a: Complex; b: Complex; w: Complex; wb: Complex }, done = false): Scene {
     const values = data.map((value, i) => node(`f${i}`, fmt(value), pair && (i === pair.u || i === pair.v) ? 'active' : 'default', String(i)));
     const aux = { label: done ? '频域结果（按频率编号）' : '数组快照（按位置编号）', nodes: values };
     if (!pair) {
       const nodes = data.map((value, i) => nodeAt(`row${i}`, `[${i}]`, n === 2 ? 0.25 + i * 0.5 : 0.08 + i * 0.84 / (n - 1), 0.48,
         done ? 'found' : 'default', short(value), done ? undefined : `原位置 ${order[i]}`));
-      return { ...graphScene(nodes, []), aux };
+      return { ...graphScene(nodes, []), aux, fft: done
+        ? { kind: 'spectrum', magnitudes: data.map(z => Math.hypot(z.re, z.im)) }
+        : { kind: 'reorder', order: [...order], input: [...input] } };
     }
     const { u, v, a, b } = pair;
     const nodes = [
@@ -304,10 +332,16 @@ export function fftTrace(input: number[]): TraceStep[] {
       nodeAt('sub', '−', 0.85, 0.80, 'found', `位置 ${v}：${short(data[v])}`),
     ];
     const edges = ['a', 'b'].flatMap(from => ['add', 'sub'].map(to => edge(from, to, undefined, 'active', true)));
-    return { ...graphScene(nodes, edges), aux };
+    return { ...graphScene(nodes, edges), aux, fft: {
+      kind: 'butterfly', u, v, a: short(a), b: short(b), w: short(pair.w), product: short(pair.wb),
+      sum: short(data[u]), difference: short(data[v]),
+    } };
   }
-  step(steps, 0, '准备', snapshot(), '先按位逆序重排输入', '看每个位置上方的原位置编号。把编号的二进制位反过来，就得到它的新位置。',
-    [], [fact('原位置的读取顺序', order.join(' → ')), ...(input.length < n ? [fact('补零后长度', n)] : [])]);
+  const bits = (i: number) => i.toString(2).padStart(Math.log2(n), '0');
+  step(steps, 0, '准备', snapshot(), '位逆序 · 把下标的二进制位倒过来',
+    n === 2 ? '编号只有一位，倒过来仍然是它自己。两个数都留在原位。'
+      : `沿蓝线看，原下标 1 写成二进制是 ${bits(1)}，倒过来是 ${bits(order[1])}，所以 ${input[1]} 移到位置 ${order[1]}。`,
+    [], [fact('按这个顺序读取原数组', order.join(' → ')), ...(input.length < n ? [fact('末尾补零个数', n - input.length)] : [])]);
   for (let len = 2; len <= n; len *= 2) {
     for (let base = 0; base < n; base += len) for (let j = 0; j < len / 2; j++) {
       const u = base + j, v = u + len / 2;
@@ -316,14 +350,15 @@ export function fftTrace(input: number[]): TraceStep[] {
       const wb = { re: w.re * b.re - w.im * b.im, im: w.re * b.im + w.im * b.re };
       data[u] = { re: a.re + wb.re, im: a.im + wb.im };
       data[v] = { re: a.re - wb.re, im: a.im - wb.im };
-      step(steps, 2, `长度 ${len}`, snapshot({ u, v, a, b }), `用一对旧值更新位置 ${u} 和 ${v}`,
-        '左边是更新前的 A 和 B。先算 W × B，再把加法结果写回上方位置、减法结果写回下方位置。',
-        legend, [fact('旋转因子 W', short(w)), fact('W × B', short(wb)),
-          fact('上方 A + W × B', short(data[u])), fact('下方 A − W × B', short(data[v]))],
-        { 长度: len, 上端: u, 下端: v });
+      step(steps, 2, `长度 ${len}`, snapshot({ u, v, a, b, w, wb }), `第 ${Math.log2(len)} 层 · 合并位置 ${u} 和 ${v}`,
+        j === 0 ? '这次旋转因子 W = 1，乘积 T 就是 B。上方求和，下方求差。'
+          : `乘以 W 让 B 顺时针旋转 ${360 * j / len}° 得到 T。上方加 T，下方减 T。`,
+        legend, [fact('上方 A + W × B', short(data[u])), fact('下方 A − W × B', short(data[v]))],
+        { 长度: len, 上端: u, 下端: v, W: short(w), T: short(wb) });
     }
   }
-  step(steps, 3, '得结论', snapshot(undefined, true), 'FFT 计算完成',
-    '现在每个位置对应一个频率编号，下面的复数是该频率的变换结果。', []);
+  step(steps, 3, '得结论', snapshot(undefined, true), 'FFT 完成，读出各个频率的幅度',
+    '每根柱子的高度是对应复数的模。编号 0 的值就是所有输入的和。', [],
+    [fact('频率个数', n), fact('输入总和 X[0]', short(data[0]))]);
   return steps;
 }

@@ -94,8 +94,10 @@ export const dfsGraph: AlgorithmMeta = {
     let checking: { from: number; to: number; state: EdgeState } | undefined;
     const order: string[] = [];
 
-    const push = (anchor: string, phase: string, caption: string, stack: number[]) => {
+    const push = (anchor: string, phase: string, caption: string, stack: number[], other = checking?.to) => {
       const current = stack.at(-1);
+      const here = current === undefined ? '' : vertices[current];
+      const there = other === undefined ? '' : vertices[other];
       const callStack = stack.map((v) => `DFS(${vertices[v]})`);
       const nodes = vertices.map((v, i) =>
         nodeAt(ids[i], v, custom ? undefined : POS[i].x, custom ? undefined : POS[i].y, visited[i] ? 'visited' : i === current ? 'active' : 'default', undefined, i === current ? '当前' : undefined),
@@ -116,16 +118,27 @@ export const dfsGraph: AlgorithmMeta = {
           {
             ...graphScene(nodes, edges, `从 ${vertices[source]} 出发，已访问 ${visited.filter(Boolean).length} / ${n}`),
             graphTrace: 'traversal',
+            traversal: {
+              order: [...order],
+              current: current === undefined ? undefined : ids[current],
+              focus: other === undefined || current === undefined ? undefined : anchor === 'ret'
+                ? { from: ids[other], to: ids[current], action: 'return' }
+                : { from: ids[current], to: ids[other], action: anchor === 'loop' ? 'check' : anchor === 'check' ? 'skip' : 'discover' },
+            },
             teaching: {
-              title: phase,
-              detail: anchor === 'ret' ? '这一层已处理完，出栈回到上一层，继续查看它剩下的邻居。'
-                : anchor === 'done' ? '调用栈已经清空，从这个起点的搜索结束。'
-                : '沿着未访问的邻居深入，每深入一次就在调用栈加一层。当前处理的是栈顶。',
-              facts: [
-                { label: '当前栈顶', value: callStack.at(-1) ?? '调用栈为空' },
-                { label: '从起点深入的路径', value: stack.map(v => vertices[v]).join(' → ') || '—' },
-                { label: '访问顺序', value: order.join(' → ') || '尚未访问' },
-              ],
+              title: anchor === 'ret' ? here ? `从 ${there} 退回 ${here}` : `起点 ${there} 也处理完了`
+                : anchor === 'loop' ? `从 ${here} 看向邻居 ${there}`
+                : anchor === 'check' ? `${there} 已访问，跳过`
+                : anchor === 'recurse' ? `下一步从 ${here} 深入 ${there}`
+                : anchor === 'visit' ? `进入 ${here}，压入调用栈`
+                : anchor === 'mark' ? `标记 ${here} 已访问` : '调用栈已空，搜索结束',
+              detail: anchor === 'ret' ? here ? `${there} 的邻居都检查过了。弹出 DFS(${there})，继续检查 ${here} 的其余邻居。`
+                : '弹出最后一个调用，已经没有需要返回的顶点。'
+                : anchor === 'loop' ? `先检查 ${there} 的访问标记。只有没访问过的顶点才能继续深入。`
+                : anchor === 'check' ? `留在 ${here}，调用栈不变。这样可以避免沿同一条路来回走。`
+                : anchor === 'recurse' ? `${there} 还没访问过。先保留 ${here} 的调用，等 ${there} 的分支走完再回来。`
+                : anchor === 'visit' ? `把 ${here} 记入访问顺序。栈顶是当前处理的顶点，走到底再逐层返回。`
+                : caption,
             },
             aux: {
               label: 'DFS 递归调用栈',
@@ -169,12 +182,12 @@ export const dfsGraph: AlgorithmMeta = {
         } else {
           checking = undefined;
           parents[w] = v;
-          push('recurse', '递归深入', `${vertices[w]} 未访问，从它继续深度优先，压栈进入。`, stack);
+          push('recurse', '递归深入', `${vertices[w]} 未访问，从它继续深度优先，压栈进入。`, stack, w);
           dfs(w, stack);
         }
       }
       stack.pop();
-      push('ret', '回溯', `${vertices[v]} 的所有邻接点都处理完，本次调用返回上一层。`, stack);
+      push('ret', '回溯', `${vertices[v]} 的所有邻接点都处理完，本次调用返回上一层。`, stack, v);
     };
 
     dfs(source, []);

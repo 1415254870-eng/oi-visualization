@@ -18,13 +18,15 @@ export function schedulePlayerAdvance(slug: string): (() => void) | undefined {
   const frame = usePlayer.getState();
   if (!slug || frame.slug !== slug || !frame.playing || frame.step >= frame.trace.length - 1) return;
 
+  // 带图解的步骤需要留出读图和对照数值的时间。
+  const interval = frame.trace[frame.step].scene.teaching ? 2400 : 760;
   const timer = window.setTimeout(() => {
     const current = usePlayer.getState();
     // hashchange 或 React 的清理尚未执行时，也不能推进旧页面或旧轨迹。
     if (!isVisibleAlgorithm(slug) || current.slug !== slug || !current.playing ||
       current.trace !== frame.trace || current.step !== frame.step || current.speed !== frame.speed) return;
     current.next();
-  }, Math.max(120, 760 / frame.speed));
+  }, Math.max(120, interval / frame.speed));
   return () => window.clearTimeout(timer);
 }
 

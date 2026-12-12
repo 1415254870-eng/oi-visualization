@@ -4,11 +4,11 @@ import { edge, graphScene, makeStep, nodeAt } from '../../engine/scene';
 /** 固定 5 顶点有向带权图：A→B3、A→C8、A→E9、B→C2、B→D5、C→D4、C→E6、D→A7、D→E1、E→B2 */
 const VEX = ['A', 'B', 'C', 'D', 'E'];
 const POS: { x: number; y: number }[] = [
-  { x: 0.07, y: 0.5 },
-  { x: 0.35, y: 0.08 },
-  { x: 0.35, y: 0.72 },
-  { x: 0.68, y: 0.92 },
-  { x: 0.9, y: 0.45 },
+  { x: 0, y: 0.4 },
+  { x: 0.3, y: 0 },
+  { x: 0.25, y: 1 },
+  { x: 0.7, y: 1 },
+  { x: 1, y: 0.15 },
 ];
 const DEDGES: [number, number, number][] = [
   [0, 1, 3],
@@ -134,7 +134,10 @@ int main() {
       Array.from({ length: n }, (_, j) => (i === j ? 0 : INF)),
     );
     for (const [a, b, w] of dedges) d[a][b] = Math.min(d[a][b], w);
+    const paths = d.map((row, i) => row.map((distance, j) =>
+      distance === INF ? [] : i === j ? [i] : [i, j]));
     let updates = 0;
+    let previous = INF;
     let ck = -1;
     let ci = -1;
     let cj = -1;
@@ -151,10 +154,16 @@ int main() {
           i === ck ? 'active' : i === ci ? 'compare' : i === cj ? (improved ? 'min' : 'visited') : 'default',
         ),
       );
+      const comparing = ci >= 0 && cj >= 0 && ck >= 0;
+      const first = comparing ? paths[ci][ck] : [];
+      const second = comparing ? paths[ck][cj] : [];
+      const via = [...first, ...second.slice(1)].map(v => VEX[v]).join(' → ');
+      const contains = (path: number[], a: number, b: number) =>
+        path.some((v, i) => v === a && path[i + 1] === b);
+      const shared = first.some((a, i) => i + 1 < first.length && contains(second, a, first[i + 1]));
+      const candidate = comparing ? d[ci][ck] + d[ck][cj] : INF;
       const edges = dedges.map(([a, b, w]) => {
-        let st: EdgeState = 'default';
-        if (a === ci && b === cj) st = improved ? 'tree' : 'candidate';
-        else if ((a === ci && b === ck) || (a === ck && b === cj)) st = 'active';
+        const st: EdgeState = contains(first, a, b) ? 'active' : contains(second, a, b) ? 'candidate' : 'default';
         return edge(ids[a], ids[b], String(w), st, true);
       });
       steps.push(
@@ -165,18 +174,25 @@ int main() {
           {
             ...graphScene(nodes, edges, `中转顶点 ${ck >= 0 ? VEX[ck] : '—'}　已更新 ${updates} 处`),
             teaching: {
-              title: phase,
-              detail: ci >= 0 && cj >= 0 && ck >= 0
-                ? '把经过中转点的两段距离相加。若比之前记录的距离更短，就更新距离表。'
-                : ck >= 0 ? '固定一个中转点，依次比较经过它的路线能否缩短各对顶点之间的距离。'
-                  : anchor === 'init' ? '先用直接连线的权值填表。∞ 表示还没有找到路线。' : '现在可以按起点所在行、终点所在列读出最短距离。',
-              facts: ci >= 0 && cj >= 0 && ck >= 0 ? [
-                { label: '途经路线', value: `${VEX[ci]} → ${VEX[ck]} → ${VEX[cj]}` },
-                { label: '两段长度相加', value: `${show(d[ci][ck])} + ${show(d[ck][cj])} = ${show(d[ci][ck] + d[ck][cj])}` },
-                { label: '距离表中的结果', value: dText },
-              ] : ck >= 0 ? [{ label: '本轮中转点', value: VEX[ck] }] : [],
+              title: comparing ? `${VEX[ci]} 到 ${VEX[cj]}，经 ${VEX[ck]}${improved ? '更短，更新距离' : '没有更短，保留原值'}`
+                : ck >= 0 ? `第 ${ck + 1} 轮，尝试经过 ${VEX[ck]}` : phase,
+              detail: comparing
+                ? shared ? `蓝橙双色边走了两次。绕行共 ${candidate}，不比原来的 ${previous} 短。`
+                : `先走蓝色段，再走橙色段。全程 ${candidate}，${improved ? previous === INF ? '原来还没有找到路线。' : `比原来的 ${previous} 少 ${previous - candidate}。` : `不比原来的 ${previous} 短。`}`
+                : ck >= 0 ? `固定中转点 ${VEX[ck]}，检查经过它的两段路之和，能否缩短已有距离。`
+                  : anchor === 'init' ? '先用直达边的权值填表。行是起点，列是终点，∞ 表示还没有找到路线。' : '所有中转点都已试过。按起点所在行、终点所在列读出最短距离。',
+              facts: comparing ? [
+                { label: '实际路线', value: via },
+                { label: '经过中转点', value: `${d[ci][ck]} + ${d[ck][cj]} = ${candidate}` },
+                { label: `距离 ${VEX[ci]} → ${VEX[cj]}`, value: dText },
+              ] : [
+                { label: '本轮中转点', value: ck >= 0 ? VEX[ck] : anchor === 'init' ? '尚未选择' : '全部完成' },
+                { label: '已更新距离', value: String(updates) },
+                { label: '距离仍为 ∞ 的点对', value: String(d.flat().filter(v => v === INF).length) },
+              ],
             },
             distanceMatrix: { labels: VEX.slice(0, n), values: d.map((row) => row.map(show)),
+              legs: comparing ? [first.map(v => ids[v]), second.map(v => ids[v])] : undefined,
               k: ck < 0 ? null : ck, i: ci < 0 ? null : ci, j: cj < 0 ? null : cj, updated: improved },
           },
           {
@@ -212,7 +228,9 @@ int main() {
           cj = j;
           const cand = d[i][mid] + d[mid][j];
           const before = d[i][j];
+          previous = before;
           if (cand < before) {
+            paths[i][j] = [...paths[i][mid], ...paths[mid][j].slice(1)];
             d[i][j] = cand;
             updates += 1;
             improved = true;

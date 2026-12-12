@@ -77,6 +77,11 @@ export interface ScenePlane {
   intersection?: PlanePoint;
 }
 
+export type SceneFft =
+  | { kind: 'reorder'; order: number[]; input: number[] }
+  | { kind: 'butterfly'; u: number; v: number; a: string; b: string; w: string; product: string; sum: string; difference: string }
+  | { kind: 'spectrum'; magnitudes: number[] };
+
 export interface Scene {
   kind: SceneKind;
   nodes: SceneNode[]; // 数组顺序即从左到右的排列顺序
@@ -85,7 +90,21 @@ export interface Scene {
   layout?: 'stack' | 'call-stack' | 'ring-queue' | 'matrix' | 'string-match';
   note?: string;
   teaching?: SceneTeaching;
+  traversal?: {
+    order: string[];
+    current?: string;
+    focus?: { from: string; to: string; action: 'check' | 'skip' | 'discover' | 'return' };
+  };
+  flow?: {
+    route: string[];
+    total: number;
+    sent: boolean;
+    channels: { from: string; to: string; capacity: number; used: number }[];
+    reachable?: string[];
+  };
+  matching?: { route: string[] };
   plane?: ScenePlane;
+  fft?: SceneFft;
   detached?: string[]; // 链表：这些结点尚未接入链（用于演示 s->next 赋值前的中间状态）
   circular?: boolean; // 链表：尾结点的 next 指回首结点
   listLinks?: ListLink[]; // 明确指定链表指针时，连线不由画面位置推断
@@ -102,7 +121,11 @@ export interface Scene {
     complete: boolean;
     rows: { id: string; vertex: string; distance: number | null; predecessor: string | null; settled: boolean; changed: boolean; path: string[] }[];
   };
-  distanceMatrix?: { labels: string[]; values: string[][]; k: number | null; i: number | null; j: number | null; updated: boolean };
+  distanceMatrix?: {
+    labels: string[]; values: string[][];
+    k: number | null; i: number | null; j: number | null; updated: boolean;
+    legs?: [string[], string[]];
+  };
   primTable?: { vertex: string; lowcost: number | null; candidate: string | null; selected: boolean; changed: boolean }[];
   disjointSet?: {
     groups: { root: string; members: string[] }[];

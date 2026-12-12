@@ -10,12 +10,24 @@ import { levelTree } from '../engine/structure-input';
 import { hasCustomPracticeQuestion, supportsCustomPractice } from '../engine/practice';
 import { exerciseReplayPath, navigate } from '../engine/router';
 
+function StepIcon({ end = false, back = false }: { end?: boolean; back?: boolean }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none"
+    stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
+    <g transform={back ? 'translate(24,0) scale(-1,1)' : undefined}>
+      <path d={end ? 'M6 5l7 7-7 7M18 5v14' : 'M9 5l7 7-7 7'} />
+    </g>
+  </svg>;
+}
+
 export function Controls({ fullscreen = false }: { fullscreen?: boolean }) {
   const t = useTranslate();
   const p = usePlayer(useShallow(({ trace, step, playing, speed, setStep, prev, next, toggle, setSpeed }) =>
     ({ trace, step, playing, speed, setStep, prev, next, toggle, setSpeed })));
   const cur = p.trace[p.step];
   const total = p.trace.length;
+  const teaching = !!cur?.scene.teaching;
+  const event = cur?.scene.distanceMatrix ? 'update' : cur?.scene.traversal ? 'visit' : '';
+  const nextEvent = event ? p.trace.findIndex((step, i) => i > p.step && step.anchor === event) : -1;
   const slug = usePlayer((state) => state.slug);
   const showPractice = !fullscreen && supportsCustomPractice(slug);
   const canPractice = useMemo(() => showPractice && hasCustomPracticeQuestion(slug, p.trace), [showPractice, slug, p.trace]);
@@ -39,11 +51,11 @@ export function Controls({ fullscreen = false }: { fullscreen?: boolean }) {
       </div>
 
       <div className="controls">
-        <button onClick={() => p.setStep(0)} title={t("跳到开头 (Home)")}>|◀</button>
-        <button onClick={p.prev} title={t("上一步 (←)")}>◀</button>
+        <button onClick={() => p.setStep(0)} title={t("跳到开头 (Home)")}>{teaching ? <StepIcon end back /> : '|◀'}</button>
+        <button onClick={p.prev} title={t("上一步 (←)")}>{teaching ? <StepIcon back /> : '◀'}</button>
         <button className="primary" onClick={p.toggle} title={t("播放 / 暂停 (空格)")}>{t(p.playing ? '暂停' : '播放')}</button>
-        <button onClick={p.next} title={t("下一步 (→)")}>▶</button>
-        <button onClick={() => p.setStep(total - 1)} title={t("跳到结尾 (End)")}>▶|</button>
+        <button onClick={p.next} title={t("下一步 (→)")}>{teaching ? <StepIcon /> : '▶'}</button>
+        <button onClick={() => p.setStep(total - 1)} title={t("跳到结尾 (End)")}>{teaching ? <StepIcon end /> : '▶|'}</button>
         <input
           className="progress"
           type="range"
@@ -61,6 +73,12 @@ export function Controls({ fullscreen = false }: { fullscreen?: boolean }) {
         </select>
       </div>
 
+      {!fullscreen && event && <div className="event-jump">
+        <button disabled={nextEvent < 0} onClick={() => {
+          usePlayer.getState().setPlaying(false);
+          p.setStep(nextEvent);
+        }}>{t(event === 'update' ? '跳到下一次更新' : '跳到下一个访问的顶点')} <span aria-hidden="true">→</span></button>
+      </div>}
       {!fullscreen && <div className="phase-chips">
         <span className="muted">{t("阶段跳转")}</span>
         {phases.map((ph) => (
@@ -121,6 +139,12 @@ export function InputBar({ algo }: { algo: AlgorithmMeta }) {
   const applyInput = (nextInput: number[]) => {
     setError('');
     regenerate(nextInput);
+    if (!algo.customGraph && usePlayer.getState().trace[0]?.scene.teaching) {
+      requestAnimationFrame(() => {
+        const stage = document.querySelector('.col-center .teaching-stage');
+        if (stage && stage.getBoundingClientRect().top < 80) stage.scrollIntoView({ block: 'start' });
+      });
+    }
     if (algo.customGraph) {
       setPresetOpen(false);
       presetTrigger.current?.focus();
