@@ -16,7 +16,8 @@ export function CodePane({ algo }: { algo: AlgorithmMeta }) {
   const lines = useMemo(() => algo.codeForInput?.(p.lang, p.input) ?? algo.code[p.lang] ?? algo.code.cpp,
     [algo, p.lang, p.input]);
   const activeAnchor = usePlayer((state) => state.trace[state.step]?.anchor);
-  const activeLine = lines.findIndex(l => l.anchor === activeAnchor) + 1;
+  const showLineNumber = usePlayer(state => !!state.trace[state.step]?.scene.teaching);
+  const activeLine = showLineNumber ? lines.findIndex(l => l.anchor === activeAnchor) + 1 : 0;
   const tokenLines = useMemo(() => lines.map((line) => tokenize(
     line.text.replace(/"((?:\\.|[^"\\])*)"/g, (literal, message: string) => {
       const translated = t(message);
