@@ -88,3 +88,53 @@ test('二分匹配先找替代伙伴再更新两条边，播放暂停和跳转�
   await bar.getByTitle('下一步 (→)').click();
   await expect(page.locator('[data-edge][data-state=tree]')).toHaveCount(2);
 });
+
+test('八点 DFT 的复数在首帧、累加、终帧与回退时都完整留在各自格内', async ({ page }) => {
+  await page.goto('/#/algo/fft/dft?input=6,7,8,-4,-5,4,3,1&step=0');
+  const slider = controls(page).getByRole('slider');
+  const canvas = page.locator('.stage-canvas');
+  const bins = canvas.locator('.dft-bin');
+  const checkValues = async () => {
+    await expect(bins).toHaveCount(8);
+    expect(await canvas.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const cells = await bins.evaluateAll(items => items.map(bin => {
+      const value = bin.querySelector('.dft-value')!;
+      const range = document.createRange();
+      range.selectNodeContents(value);
+      const rects = [...range.getClientRects()].filter(r => r.width && r.height);
+      const bounds = bin.getBoundingClientRect();
+      const fits = rects.length > 0 && rects.every(r =>
+        r.left >= bounds.left - 1 && r.right <= bounds.right + 1 &&
+        r.top >= bounds.top - 1 && r.bottom <= bounds.bottom + 1);
+      const clipped = [value, ...value.querySelectorAll('*')].some(el =>
+        (getComputedStyle(el).overflowX !== 'visible' && el.scrollWidth > el.clientWidth + 1) ||
+        (getComputedStyle(el).overflowY !== 'visible' && el.scrollHeight > el.clientHeight + 1));
+      return { text: value.textContent!.replace(/\s/g, '').replaceAll('−', '-'), fits, clipped };
+    }));
+    for (const cell of cells) {
+      expect(cell.text).toMatch(/^-?\d+(?:\.\d+)?[+-]\d+(?:\.\d+)?i$/);
+      expect(cell, cell.text).toMatchObject({ fits: true, clipped: false });
+    }
+    return cells.map(c => c.text);
+  };
+
+  await expect(slider).toHaveValue('0');
+  const first = await checkValues();
+  await controls(page).getByRole('button', { name: '频率 2', exact: true }).click();
+  await expect(slider).toHaveValue('16');
+  await slider.press('ArrowRight');
+  await slider.press('ArrowRight');
+  await expect(canvas.locator('.dft-reading b')).toHaveText('8');
+  const middle = await checkValues();
+  expect(middle).not.toEqual(first);
+  await slider.press('ArrowRight');
+  await controls(page).getByTitle(/上一步/).click();
+  expect(await checkValues()).toEqual(middle);
+  await slider.press('End');
+  const final = await checkValues();
+  expect(final[0]).toMatch(/^20(?:\.0+)?[+-]0(?:\.0+)?i$/);
+  expect(final).not.toEqual(middle);
+  await controls(page).getByTitle(/上一步/).click();
+  await expect(slider).toHaveValue(String(Number(await slider.getAttribute('max')) - 1));
+  await checkValues();
+});

@@ -4,6 +4,7 @@ import type { EdgeState, ListLink, NodeState, Scene, SceneEdge } from '../engine
 import { layoutGraph, layoutTree, type LayoutPoint } from '../engine/layout';
 import { GraphDetails } from './GraphDetails';
 import { PlaneSvg, TeachingLegend, TeachingNetwork, TeachingStep } from './TeachingGraph';
+import { DftDiagram } from './DftDiagram';
 import { FftButterfly } from './FftButterfly';
 
 const COLOR: Record<NodeState, { fill: string; stroke: string }> = {
@@ -148,7 +149,8 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
           })),
         } : scene.teaching} splitDirections={!!scene.flow?.sent && !actual} />}
         <div className={'stage-canvas' + (scene.teaching ? ' teaching-canvas' : '')} ref={canvasRef} onScroll={syncHint}>
-          {scene.fft ? <FftButterfly data={scene.fft} />
+          {scene.dft ? <DftDiagram data={scene.dft} nodes={scene.nodes}/>
+            : scene.fft ? <FftButterfly data={scene.fft} />
             : scene.traversal || scene.distanceMatrix || scene.flow || scene.matching ? <TeachingNetwork scene={scene} actual={showActual} />
             : scene.plane ? <PlaneSvg scene={scene} plane={scene.plane} /> : scene.huffman ? <div className="graph-details-stage">
             <div className="graph-details-graph"><TreeGraphSvg scene={pathScene} compact onSelectVertex={setSelectedVertex}

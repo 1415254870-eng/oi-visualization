@@ -302,6 +302,33 @@ function short(z: Complex) {
   return `${re || ''}${im < 0 ? '−' : re ? '+' : ''}${imaginary}`;
 }
 
+export function dftTrace(input: number[]): TraceStep[] {
+  const steps: TraceStep[] = [];
+  const n = input.length;
+  const sums = input.map(() => ({ re: 0, im: 0 }));
+  const snapshot = (k: number, sample: number | null): Scene => ({
+    kind: 'array', dft: { input: [...input], sample },
+    nodes: sums.map((z, i) => node(`v${i}`, fmt(z), i < k ? 'sorted' : i === k ? 'active' : 'default')),
+    note: sample === null ? `${n} 个频率` : `样本 ${sample + 1} / ${n}`,
+  });
+  for (let k = 0; k < n; k++) {
+    for (let j = 0; j < n; j++) {
+      const angle = -2 * Math.PI * j * k / n;
+      const term = { re: input[j] * Math.cos(angle), im: input[j] * Math.sin(angle) };
+      sums[k].re += term.re;
+      sums[k].im += term.im;
+      const title = `计算 X[${k}]，读入 x[${j}] = ${input[j]}`;
+      const detail = k === 0 ? '频率为 0 时，直接把样本值加到实部。'
+        : `本次加上 ${fmt(term)}，${j === n - 1 ? '这个频率的样本已全部累加。' : '蓝框显示累加后的复数。'}`;
+      step(steps, 1, `频率 ${k}`, snapshot(k, j), title, detail, [], [],
+        { 频率: k, 样本: j, 本次加上: fmt(term), 当前结果: fmt(sums[k]) });
+    }
+  }
+  step(steps, 2, '完成', snapshot(n, null), 'DFT 计算完成',
+    `下方是全部 ${n} 个频率的结果。所有样本之和为 ${short(sums[0])}，对应 X[0]。`, [], [], { 频率数: n });
+  return steps;
+}
+
 export function fftTrace(input: number[]): TraceStep[] {
   const n = 2 ** Math.ceil(Math.log2(input.length));
   const steps: TraceStep[] = [], order: number[] = [];

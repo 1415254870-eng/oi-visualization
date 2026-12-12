@@ -10,9 +10,10 @@
 - [Floyd](https://1415254870-eng.github.io/oi-visualization/#/algo/graph/floyd?input=5&step=8) 用蓝色和橙色分别表示到达中转点和离开中转点的路段。对照矩阵里颜色相同的两个数，判断绕路能否更短。蓝橙相间的边在两段中各走一次。
 - [最大流](https://1415254870-eng.github.io/oi-visualization/#/algo/graph/max-flow?input=4,3,2,5&step=2)可以在同一步切换「剩余容量」和「流量 / 容量」。沿绿色虚线能撤回先前送出的流量。最后一步用已经满载的出口解释为什么不能继续增加流量。
 - [二分匹配](https://1415254870-eng.github.io/oi-visualization/#/algo/graph/bipartite?input=1,1,1,0&step=4)展示先给旧搭档找替代位置、再成对更新的过程。
-- [凸包](https://1415254870-eng.github.io/oi-visualization/#/algo/geometry/hull)标出转向和保留或弹出的点。[FFT](https://1415254870-eng.github.io/oi-visualization/#/algo/fft/fft)依次展示位逆序、蝶形合并与幅度谱。
+- [凸包](https://1415254870-eng.github.io/oi-visualization/#/algo/geometry/hull)标出转向和保留或弹出的点。
+- [DFT](https://1415254870-eng.github.io/oi-visualization/#/algo/fft/dft)将输入样本和各频率的复数结果分开显示，在「阶段跳转」点击频率编号可跳到该频率的第一步。[FFT](https://1415254870-eng.github.io/oi-visualization/#/algo/fft/fft)依次展示位逆序、蝶形合并与幅度谱。
 
-这九个图解演示在 1× 下每步停留 2.4 秒，可随时调速。按空格播放或暂停，左右方向键逐步回看，F 键切换全屏。小屏幕上，自定义数值输入在播放面板下方。
+这些图解演示在 1× 下每步停留 2.4 秒，可随时调速。按空格播放或暂停，左右方向键逐步回看，F 键切换全屏。小屏幕上，自定义数值输入在播放面板下方。
 
 ## 使用
 

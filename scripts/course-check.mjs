@@ -69,7 +69,16 @@ try {
  assert.deepEqual(last('geometry/intersection',[0,0,4,4,0,4,4,0]).scene.plane.intersection,{x:2,y:2});
  assert.match(last('geometry/intersection',[0,0,1,0,1,0,3,0]).caption,/两条线段相交/);
  assert.match(last('geometry/intersection',[0,0,1,0,2,0,3,0]).caption,/不相交/);
- for(const a of [[1,2,3,4],[0,0,0,0],[1,2,3],[3,-2]]){
+ const example = getAlgorithm('fft/dft').generate([6,7,8,-4,-5,4,3,1]);
+ assert.equal(example.length, 65);
+ assert.equal(example[0].scene.nodes[0].value, '6.00 + 0.00i');
+ assert.equal(example.at(-1).scene.nodes[0].value, '20.00 + 0.00i');
+ assert.equal(example.at(-1).scene.nodes[4].value, '4.00 + 0.00i');
+ for (const step of example.slice(0,-1)) {
+   assert.equal(step.scene.dft.sample, step.id % 8);
+   assert.equal(step.scene.nodes.findIndex(node => node.state === 'active'), Math.floor(step.id / 8));
+ }
+ for(const a of [[1,2,3,4],[0,0,0,0],[1,2,3],[3,-2],[6,7,8,-4,-5,4,3,1]]){
    const dft=last('fft/dft',a).scene.nodes.map(n=>n.value);
    const padded=[...a]; while(padded.length&(padded.length-1))padded.push(0);
    const dftPadded=last('fft/dft',padded).scene.nodes.map(n=>n.value);

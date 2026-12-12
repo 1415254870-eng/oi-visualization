@@ -1,6 +1,6 @@
 import type { AlgorithmMeta, TraceStep } from '../../engine/types';
 import { gridScene, node } from '../../engine/scene';
-import { crossTrace, intersectionTrace, hullTrace, maxFlowTrace, matchingTrace, fftTrace } from './course-graphs';
+import { crossTrace, intersectionTrace, hullTrace, maxFlowTrace, matchingTrace, dftTrace, fftTrace } from './course-graphs';
 
 type Emit = (values: (string | number)[], cols: number, active: number, caption: string, vars?: Record<string, string | number>) => void;
 type Spec = { slug: string; title: string; summary: string; hint: string; input: number[]; min: number; max: number; minLen: number; maxLen: number; complexity: string; code: string[] } & ({ run: (a: number[], emit: Emit) => void } | { visual: (input: number[]) => TraceStep[] });
@@ -46,7 +46,7 @@ const specs: Spec[] = [
    run:(a,e)=>{const pat=a.slice(0,2),text=a.slice(2),m=pat.length,alphabet=[0,1,2,3];const trans=Array.from({length:m+1},()=>Array(4).fill(0));for(let q=0;q<=m;q++)for(const c of alphabet){const seq=[...pat.slice(0,q),c];let k=Math.min(m,seq.length);while(k>0&&!pat.slice(0,k).every((v,i)=>v===seq[seq.length-k+i]))k--;trans[q][c]=k;e(trans.flat(),4,q*4+c,`状态 ${q} 遇到 ${c}，转移到 ${k}。`,{'状态':q,'字符':c,'代码行':1})}let q=0;for(let i=0;i<text.length;i++){q=trans[q][text[i]];e(text,text.length,i,`读入 ${text[i]}，状态变为 ${q}${q===m?'，找到一次匹配':''}。`,{'状态':q,'位置':i,'代码行':q===m?3:2})}} },
   {slug:'fft/dft',title:'离散傅里叶变换 DFT',summary:'逐个计算离散频率上的复数和。',hint:'输入 2–8 个整数作为实数序列。',input:[1,2,3,4],min:-9,max:9,minLen:2,maxLen:8,complexity:'O(n²)',
    code:['对每个频率 k 初始化 X[k]','依次累加 x[j] exp(-2πijk/n)','输出所有频率'],
-   run:(a,e)=>{let n=a.length,re=Array(n).fill(0),im=Array(n).fill(0);for(let k=0;k<n;k++)for(let j=0;j<n;j++){let t=-2*Math.PI*j*k/n;re[k]+=a[j]*Math.cos(t);im[k]+=a[j]*Math.sin(t);e(re.map((v,i)=>`${v.toFixed(2)} ${im[i]>=-0.005?'+':'−'} ${Math.abs(im[i]).toFixed(2)}i`),n,k,`频率 ${k} 累加样本 ${j}，当前 X[${k}] = ${re[k].toFixed(2)} + (${im[k].toFixed(2)})i。`,{'频率':k,'样本':j,'代码行':1})}e(re.map((v,i)=>`${v.toFixed(2)} ${im[i]>=-0.005?'+':'−'} ${Math.abs(im[i]).toFixed(2)}i`),n,-1,'DFT 计算完成。',{'代码行':2})} },
+   visual: dftTrace },
   {slug:'fft/fft',title:'快速傅里叶变换 FFT',summary:'位逆序后逐层执行基 2 蝶形运算，展示复数结果。',hint:'输入 2、4 或 8 个整数；其他长度会补零至下一个 2 的幂。',input:[1,2,3,4],min:-9,max:9,minLen:2,maxLen:8,complexity:'O(n log n)',
    code:['补零并按位逆序排列','长度从 2 开始倍增','计算旋转因子并执行蝶形合并','输出频域结果'],
    visual: fftTrace },

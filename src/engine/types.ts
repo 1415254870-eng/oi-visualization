@@ -105,6 +105,7 @@ export interface Scene {
   matching?: { route: string[] };
   plane?: ScenePlane;
   fft?: SceneFft;
+  dft?: { input: number[]; sample: number | null };
   detached?: string[]; // 链表：这些结点尚未接入链（用于演示 s->next 赋值前的中间状态）
   circular?: boolean; // 链表：尾结点的 next 指回首结点
   listLinks?: ListLink[]; // 明确指定链表指针时，连线不由画面位置推断

@@ -1,0 +1,77 @@
+.dft-diagram {
+  container-type: inline-size;
+  width: min(100%, 860px);
+  margin: auto;
+  padding: 4px;
+  color: #1f395c;
+  font-variant-numeric: tabular-nums;
+}
+.stage:fullscreen .dft-diagram { width: min(700px, calc(100vw - 72px)); }
+.stage:fullscreen:has(.dft-diagram) .teaching-step { width: min(692px, calc(100vw - 80px)); }
+.workbench:has(.dft-diagram) .var-grid { grid-template-columns: minmax(0, 1fr); }
+.dft-heading, .dft-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 6px;
+}
+.dft-heading { font-size: 14px; margin-bottom: 6px; }
+.dft-heading span { color: #60748f; font-size: 12px; }
+.dft-samples { display: flex; margin-bottom: 12px; }
+.dft-samples > div {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 0;
+  text-align: center;
+  font-size: 12px;
+  color: #546c89;
+}
+.dft-samples b { display: block; font-size: 15px; color: #324b6c; }
+.stage-canvas .dft-samples svg { width: 100%; min-width: 0; height: 42px; color: #87a5cf; }
+.dft-samples .dft-reading {
+  background: #eaf1ff;
+  box-shadow: inset 0 0 0 1px #93b4ff;
+  border-radius: 7px;
+}
+.dft-samples .dft-reading, .dft-reading b, .stage-canvas .dft-reading svg { color: #1957e4; }
+.dft-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.dft-grid:where(:has(> :last-child:is(:nth-child(3), :nth-child(5), :nth-child(6)))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dft-grid:where(:has(> :last-child:nth-child(2))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dft-bin {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #d6e0ed;
+  border-radius: 9px;
+  background: #fff;
+  color: #60748f;
+  transition: background-color .18s, border-color .18s;
+}
+.dft-label { line-height: 1.45; font-size: 13px; }
+.dft-label span { font-size: 11px; }
+.dft-value {
+  margin-top: 3px;
+  font: 600 clamp(13px, 2.15cqi, 17px)/1.5 Consolas, 'Courier New', monospace;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.dft-value span { display: inline-block; max-width: 100%; }
+.dft-bin[data-state=active] { color: #124ac9; background: #eaf1ff; border-color: #225efc; box-shadow: inset 0 0 0 1px #225efc; }
+.dft-bin[data-state=sorted] { color: #12674d; border-color: #a1d9c4; background: #ebf9f3; }
+@container (max-width: 610px) {
+  .dft-diagram .dft-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .dft-bin { padding: 5px 8px; }
+  .dft-value { margin-top: 1px; font-size: clamp(12px, 4.2cqi, 16px); }
+  .dft-samples { margin-bottom: 8px; }
+  .stage-canvas .dft-samples svg { height: 30px; }
+}
+@container (max-width: 350px) {
+  .dft-heading { font-size: 13px; }
+  .dft-heading span { font-size: 11px; }
+  .dft-bin { padding: 4px 6px; }
+  .dft-label { font-size: 12px; }
+}
