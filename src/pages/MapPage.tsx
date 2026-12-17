@@ -1,6 +1,6 @@
 import { useTranslate } from '../i18n';
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { categories, getAlgorithm } from '../algorithms/registry';
+import { catalogGroups, getAlgorithm } from '../algorithms/registry';
 import { matchesAlgorithm } from '../engine/algorithm-search';
 import type { AlgorithmMeta } from '../engine/types';
 import { validateLessonProgress } from '../engine/learning-progress';
@@ -16,7 +16,7 @@ export function MapPage() {
   const savedLesson = useSyncExternalStore(subscribeStudy, lessonSnapshot);
   const lesson = useMemo(() => validateLessonProgress(JSON.parse(savedLesson)), [savedLesson]);
   const [query, setQuery] = useState('');
-  const groups = categories.map((category) => ({
+  const groups = catalogGroups.map((category) => ({
     category,
     visible: category.slugs.map(getAlgorithm).filter((algo): algo is AlgorithmMeta =>
       !!algo && matchesAlgorithm(algo, category.title, query, t)),

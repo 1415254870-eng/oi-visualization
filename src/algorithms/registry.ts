@@ -54,7 +54,7 @@ import { binaryInsertSort } from './sort/binary-insert';
 
 export { validateAlgorithm, validateAll } from '../engine/validate';
 
-/** 章节顺序按《数据结构教程》（李春葆等，第 5 版）编排，方便同学对着教材目录找。 */
+/** 八个课程章节单独统计，其他已注册的演示归入补充目录。 */
 export interface Category {
   id: string;
   title: string;
@@ -134,3 +134,15 @@ export const algorithms: AlgorithmMeta[] = [
 export function getAlgorithm(slug: string): AlgorithmMeta | undefined {
   return algorithms.find((a) => a.slug === slug);
 }
+
+// Keep supplemental lessons discoverable without treating them as course requirements.
+const core = new Set(categories.flatMap(group => group.slugs));
+const extras = new Map<string, Category>();
+for (const { slug, category, chapter } of algorithms) {
+  if (core.has(slug)) continue;
+  if (!extras.has(category)) {
+    extras.set(category, { id: category, title: '补充 · ' + chapter.replace(/^第 \d+ 章 /, ''), slugs: [] });
+  }
+  extras.get(category)!.slugs.push(slug);
+}
+export const catalogGroups = [...categories, ...extras.values()];

@@ -1,0 +1,51 @@
+.dp-sheet {
+  width: min(100%, 600px);
+  margin: auto;
+  container-type: inline-size;
+  color: #203957;
+  font-variant-numeric: tabular-nums;
+}
+.stage:fullscreen .dp-sheet { width: min(680px, 90vw); }
+.dp-sheet table { width: 100%; table-layout: auto; border-spacing: 4px; text-align: center; }
+.dp-sheet td, .dp-sheet th {
+  height: clamp(29px, 8cqi, 44px);
+  padding: 0 3px;
+  white-space: nowrap;
+  border-radius: 6px;
+  font-size: clamp(13px, 3.5cqi, 17px);
+}
+.dp-sheet th { color: #546984; font-size: clamp(11px, 3.4cqi, 14px); }
+.dp-sheet th.axis { color: #144ac1; background: #e7efff; }
+.dp-sheet td:not(:empty) { background: white; border: 1px solid #d5dfed; }
+.dp-sheet [data-state] { font-weight: 700; }
+.dp-sheet td[data-state=source], .dp-key [data-state=source] { background: #fff3df; border: 1px solid #db8d28; color: #8d4603; }
+.dp-sheet td[data-state=result], .dp-key [data-state=result] { background: #2255d4; color: white; border: 1px solid #2255d4; }
+.dp-key { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 10px; font-size: 12px; }
+.dp-key span { padding: 3px 7px; border-radius: 5px; }
+@container (max-width: 410px) {
+  .dp-sheet table { border-spacing: 2px; }
+  .dp-sheet td:is([data-length="5"],[data-length="6"],[data-length="7"]) {
+    font-size: clamp(11px, 3cqi, 13px);
+  }
+}
+.dp-scroll { position: relative; overflow-x: auto; }
+.dp-sheet th:first-child { position: sticky; left: 0; background: var(--code-bg); }
+.dp-sheet th.axis:first-child { background: #e7efff; }
+.dp-sheet table:not(:has(td:is([data-length="5"], [data-length="6"], [data-length="7"]))) { table-layout: fixed; }
+.dp-sheet td:empty { background: transparent; }
+@container (max-width: 350px) {
+  .dp-sheet th, .dp-sheet td { padding-inline: 1px; }
+  .dp-sheet table:has(td[data-length="7"]) { border-spacing: 1px 3px; }
+  .dp-sheet table:has(td[data-length="7"]) td {
+    font-family: Arial, sans-serif;
+    font-size: 11px;
+    letter-spacing: -.65px;
+    padding-inline: 1px;
+  }
+}
+
+@media (max-width: 420px) {
+  .stage:has(.dp-sheet):not(:fullscreen) { padding-inline: 6px; }
+  .stage:has(.dp-sheet) .stage-head { padding-inline: 8px; }
+  .stage-canvas:has(.dp-sheet) { padding-inline: 2px; }
+}

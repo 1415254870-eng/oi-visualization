@@ -1,10 +1,16 @@
 # OI 算法可视化
 
+[在线学习](https://1415254870-eng.github.io/oi-visualization/) · [单文件版](https://1415254870-eng.github.io/oi-visualization/standalone.html) · [构建与测试](https://github.com/1415254870-eng/oi-visualization/actions)
+
 中文算法学习网站，按排序、设计思想、动态规划、贪心、图、计算几何、多项式与 FFT、字符串匹配八个部分组织。基于 [DS·Visual](https://github.com/Dxdnsxsty/DSVisualization) 的静态网站和回放引擎。
 
 演示支持播放、暂停、前进、回退、跳转、调速和输入数据；步骤说明和状态同步。新增专题提供伪代码，原有部分演示提供 C++ / Python 代码。
 
 ## 读图练习
+
+- [最长公共子序列](https://1415254870-eng.github.io/oi-visualization/#/algo/dp/lcs-numbers)、[矩阵链乘法](https://1415254870-eng.github.io/oi-visualization/#/algo/dp/matrix-chain)、[最优二叉搜索树](https://1415254870-eng.github.io/oi-visualization/#/algo/dp/optimal-bst)和[流水线调度](https://1415254870-eng.github.io/oi-visualization/#/algo/dp/assembly-line)中，橙色表示读取的子问题，蓝色表示当前结果。圆点表示尚未计算，空白格表示无效区间。
+- [凸包边界示例](https://1415254870-eng.github.io/oi-visualization/#/algo/geometry/hull?input=0,0,4,0,4,4,0,4,2,0,2,2)可按 End 跳到结尾。E 在边上，F 在内部。只删顶点时 E 和 F 都保留，删掉整个边界时只剩 F。共线时按两个端点间的往返距离计算周长。
+- 流水线调度、活动安排和凸包需要偶数个输入。顺序统计量的首项 k 应在 1 到数据个数之间。
 
 - [广度优先遍历](https://1415254870-eng.github.io/oi-visualization/#/algo/graph/bfs)和[深度优先遍历](https://1415254870-eng.github.io/oi-visualization/#/algo/graph/dfs)可以跳到下一个访问的顶点。对照图下方的队列、调用栈和访问顺序，看看哪些操作会改变访问顺序。
 - [Floyd](https://1415254870-eng.github.io/oi-visualization/#/algo/graph/floyd?input=5&step=8) 用蓝色和橙色分别表示到达中转点和离开中转点的路段。对照矩阵里颜色相同的两个数，判断绕路能否更短。蓝橙相间的边在两段中各走一次。
@@ -36,6 +42,8 @@ npm run test:browser
 ```
 
 ## 当前范围
+
+八章课程共 33 个演示。另有 41 个补充演示，可从算法地图和侧栏搜索，包括线性表、树、图和查找等。Dijkstra 与 Bellman–Ford 列入补充内容，未标为课堂必学。
 
 包括排序、顺序统计量、优先队列、多路归并；递归、回溯和随机化；流水线、钢管切割、LCS、矩阵链、最优二叉搜索树；活动安排与哈夫曼编码；DFS、BFS、Floyd、最大流、二分匹配；叉积、线段相交、凸包；多项式、DFT、FFT；KMP 和有限自动机匹配。
 

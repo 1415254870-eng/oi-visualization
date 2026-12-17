@@ -108,6 +108,7 @@ export function hullTrace(input: number[]): TraceStep[] {
     .filter((p, i, all) => i === 0 || p.x !== all[i - 1].x || p.y !== all[i - 1].y);
   const steps: TraceStep[] = [];
   const lower: Point[] = [], upper: Point[] = [];
+  const onBoundary = new Set<Point>();
   const legend: Legend = [
     { state: 'tree', label: '已保留的边界' }, { state: 'active', label: '本次转向的第一段' },
     { state: 'candidate', label: '正在尝试的连接' },
@@ -120,13 +121,17 @@ export function hullTrace(input: number[]): TraceStep[] {
   step(steps, 0, '准备', scene(), '把点按从左到右的顺序排列',
     '横坐标相同时，较低的点排在前面。重复坐标只保留一个点。', legend, [fact('扫描顺序', chain(points))]);
   if (points.length === 1) {
-    step(steps, 3, '得结论', scene(points), '凸包顶点只有一个', '所有输入坐标都重合。', legend);
+    step(steps, 3, '得结论', scene(points), '凸包顶点只有一个', '所有输入坐标都重合，去重后只剩一个点。', [], [fact('凸包顶点', chain(points))], {顶点数:1, 周长:0});
     return steps;
   }
   for (const [line, phase, ordered, boundaryPoints] of [
     [1, '构造下边界', points, lower], [2, '构造上边界', [...points].reverse(), upper],
   ] as const) {
+    // A second monotone stack keeps collinear samples so we can distinguish them from interior points.
+    const inclusive: Point[] = [];
     for (const p of ordered) {
+      while (inclusive.length >= 2 && cross(inclusive.at(-2)!, inclusive.at(-1)!, p) < 0) inclusive.pop();
+      inclusive.push(p);
       while (boundaryPoints.length >= 2) {
         const a = boundaryPoints[boundaryPoints.length - 2], b = boundaryPoints[boundaryPoints.length - 1];
         const turn = cross(a, b, p);
@@ -143,11 +148,30 @@ export function hullTrace(input: number[]): TraceStep[] {
       step(steps, line, phase, scene([p]), `把 ${p.id} 加入${line === 1 ? '下' : '上'}边界`,
         '绿色连线显示到目前为止保留的边界。', legend, facts());
     }
+    inclusive.forEach(p => onBoundary.add(p));
   }
   const hull = [...lower.slice(0, -1), ...upper.slice(0, -1)];
-  step(steps, 3, '得结论', plane(points, [...boundary(hull), ...(hull.length > 2 ? [segment(hull.at(-1)!, hull[0], 'tree')] : [])], hull),
-    '凸包顶点已确定', '把上下边界接起来，去掉重复端点。边界内的点没有加入结果。', legend,
-    [fact('凸包顶点', chain(hull))]);
+  const vertices = new Set(hull);
+  const middle = points.filter(p => onBoundary.has(p) && !vertices.has(p));
+  const inside = points.filter(p => !onBoundary.has(p));
+  const perimeter = hull.reduce((sum, p, i) => {
+    const q = hull[(i+1) % hull.length];
+    return sum + Math.hypot(p.x-q.x, p.y-q.y);
+  }, 0).toFixed(2);
+  const final = plane(points, [...boundary(hull), ...(hull.length > 2 ? [segment(hull.at(-1)!, hull[0], 'tree')] : [])], hull);
+  final.nodes.forEach((n, i) => {
+    if (!vertices.has(points[i])) {
+      n.state = onBoundary.has(points[i]) ? 'compare' : 'default';
+      n.label = onBoundary.has(points[i]) ? '边上共线' : '内部';
+    }
+  });
+  const detail = hull.length === 2 ? '所有点共线，仅保留两端。按往返计算长度。'
+    : '按逆时针连接顶点，再从末点回到起点。边上的共线点不计入顶点。';
+  step(steps, 3, '得结论', final, '凸包顶点已确定', detail,
+    [{state:'tree', label:'凸包顶点'}, ...(middle.length ? [{state:'candidate' as const, label:'边上共线点'}] : []),
+      ...(inside.length ? [{state:'default' as const, label:'内部点'}] : [])],
+    [fact('凸包顶点', chain(hull)), fact('去掉边界后剩余', inside.map(pointName).join('、') || '无'), fact('周长', perimeter)],
+    {顶点数:hull.length, 边上共线点:middle.map(pointName).join('、') || '无', 内部点数:inside.length, 周长:perimeter});
   return steps;
 }
 

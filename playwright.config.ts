@@ -14,6 +14,8 @@ export default defineConfig({
     { name: 'narrow', use: { browserName: 'chromium', viewport: { width: 390, height: 844 } } },
     {
       name: 'webkit',
+      // Cold starts on Windows WebKit can take over 5 seconds to render a language switch.
+      ...(process.platform === 'win32' ? { expect: { timeout: 15_000 } } : {}),
       testMatch: ['**/language.spec.ts', '**/custom-dialog-smoke.spec.ts'],
       use: { browserName: 'webkit', viewport: { width: 390, height: 844 } },
     },

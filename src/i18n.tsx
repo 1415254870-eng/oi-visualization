@@ -29,7 +29,8 @@ function englishTranslator(dictionary: Dictionary): Translate {
         prefix: parts[0],
         suffix: parts.at(-1)!,
         specificity: parts.filter((_, index) => index % 2 === 0).join('').length,
-        pattern: new RegExp('^' + parts.map((part, index) => index % 2 ? '([\\s\\S]*?)' : escapeRegex(part)).join('') + '$'),
+        parts,
+        pattern: undefined as RegExp | undefined,
         english,
       };
     }).sort((a, b) => b.specificity - a.specificity);
@@ -42,9 +43,13 @@ function englishTranslator(dictionary: Dictionary): Translate {
     const key = value.trim();
     let output = Object.hasOwn(dictionary, key) ? dictionary[key] : undefined;
     if (output === undefined) {
-      for (const { prefix, suffix, pattern, english } of patterns) {
+      for (const entry of patterns) {
+        const { prefix, suffix, english } = entry;
         if (!key.startsWith(prefix) || !key.endsWith(suffix)) continue;
-        const match = pattern.exec(key);
+        // Compile only templates that could match the visible lesson.
+        entry.pattern ??= new RegExp('^' + entry.parts.map((part, index) =>
+          index % 2 ? '([\\s\\S]*?)' : escapeRegex(part)).join('') + '$');
+        const match = entry.pattern.exec(key);
         if (!match) continue;
         output = english.replace(/\{(\d+)\}/g, (_, index) => translate(match[Number(index) + 1] ?? '', depth + 1));
         break;
@@ -84,7 +89,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = language;
-    document.title = language === 'en' ? 'Data Structures Visualized' : '数据结构可视化 · 分步理解算法';
+    document.title = language === 'en' ? 'OI Visual · Algorithms Step by Step' : 'OI 算法可视化 · 分步理解算法';
   }, [language]);
 
   function toggle() {

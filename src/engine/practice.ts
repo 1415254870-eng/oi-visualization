@@ -147,6 +147,20 @@ function probePosition(step: TraceStep): number | null | undefined {
 }
 
 function promptFor(slug: string, input: number[], before: TraceStep, after: TraceStep) {
+  const table = after.scene.dpTable;
+  if (table) {
+    const index = after.scene.nodes.findIndex(n => n.state === 'active');
+    if (index < 0 || (!table.sources.length && after.vars.根 === undefined)) return;
+    const value = Number(after.scene.nodes[index].value);
+    const i = Math.floor(index / table.columns.length) + 1;
+    const j = index % table.columns.length + 1;
+    const target = slug === 'dp/lcs-numbers' ? `比较 A 的第 ${i-1} 项与 B 的第 ${j-1} 项`
+      : slug === 'dp/assembly-line' ? `到第 ${i} 站的线路 ${j}` : `区间 [${i}, ${j}]`;
+    const decision = after.vars.分割点 !== undefined ? `在 A${after.vars.分割点} 后分割，`
+      : after.vars.根 !== undefined ? `尝试根 K${after.vars.根}，` : '';
+    const alternatives = [Math.max(0, value-1), value+1, value+2].map(String);
+    return {prompt: `${target}，${decision}下一步表格中的结果是多少？`, answer: String(value), alternatives};
+  }
   switch (slug) {
     case 'stack/seq-stack': {
       const top = before.scene.pointers?.find((pointer) => pointer.label === 'top')?.index;

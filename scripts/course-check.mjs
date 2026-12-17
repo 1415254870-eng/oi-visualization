@@ -15,6 +15,42 @@ try {
  assert.match(last('dp/matrix-chain',[10,30,5,60]).caption,/4500/);
  assert.match(last('dp/assembly-line',[4,5,3,2,6,3]).caption,/11/);
  assert.match(last('dp/optimal-bst',[3,1,4,2]).caption,/17/);
+ for (const [slug, invalid] of [
+   ['geometry/hull',[0,0,1,1,2,2,3]], ['dp/assembly-line',[1,2,3]],
+   ['greedy/activity',[1,3,5]], ['oi/selection-statistic',[3,8,4]],
+ ]) {
+   const {input} = getAlgorithm(slug);
+   assert.ok(input.check(invalid));
+   for (let i=0;i<50;i++) {
+     const a=input.random();
+     assert.equal(input.check(a),null);
+     assert.ok(a.length>=input.minLen && a.length<=input.maxLen && a.every(v=>v>=input.min && v<=input.max));
+   }
+ }
+ const select=getAlgorithm('oi/selection-statistic');
+ for(const a of [[7,2,5],[1],[9,9,2,1],[5,4,3,2,1]]) {
+   const sorted=[...a].sort((x,y)=>x-y);
+   sorted.forEach((v,i)=>assert.equal(last(select.slug,[i+1,...a]).scene.nodes[i].value,String(v)));
+ }
+ const swapped = select.generate([1,7,2,5])[2];
+ assert.match(swapped.caption,/检查 2/);
+ assert.equal(swapped.scene.nodes.find(node=>node.state==='active').value,'2');
+ const hull=last('geometry/hull',[0,0,4,0,4,4,0,4,2,0,2,2]);
+ assert.deepEqual(hull.vars,{顶点数:4,边上共线点:'E',内部点数:1,周长:'16.00'});
+ assert.equal(hull.scene.teaching.facts[1].value,'F');
+ assert.equal(last('geometry/hull',[0,0,3,4,6,8]).vars.周长,'20.00');
+ assert.equal(last('geometry/hull',[1,1,1,1,1,1]).vars.周长,0);
+ assert.equal(last('dp/matrix-chain',Array(7).fill(99)).scene.nodes[5].value,String(5*99**3));
+ assert.equal(last('dp/lcs-numbers',[1,2,1]).scene.nodes.at(-1).value,'1');
+ assert.equal(last('dp/optimal-bst',[0,0,0]).scene.nodes[2].value,'0');
+ assert.match(last('dp/assembly-line',[0,9,9,0]).caption,/为 1。/);
+ for (const slug of ['dp/lcs-numbers','dp/matrix-chain','dp/assembly-line','dp/optimal-bst']) {
+   const algo=getAlgorithm(slug);
+   for (const {scene:{nodes,dpTable:{rows,columns,sources}}} of algo.generate(algo.defaultInput)) {
+     assert.equal(nodes.length,rows.length*columns.length);
+     for (const i of sources) assert.match(nodes[i].value,/^\d+$/);
+   }
+ }
  const flow = getAlgorithm('graph/max-flow').generate([4,3,2,5]);
  const firstPath = flow.find(s => s.phase === '找路');
  const updated = flow[firstPath.id + 1];

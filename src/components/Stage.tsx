@@ -4,6 +4,7 @@ import type { EdgeState, ListLink, NodeState, Scene, SceneEdge } from '../engine
 import { layoutGraph, layoutTree, type LayoutPoint } from '../engine/layout';
 import { GraphDetails } from './GraphDetails';
 import { PlaneSvg, TeachingLegend, TeachingNetwork, TeachingStep } from './TeachingGraph';
+import { DpTable } from './DpTable';
 import { DftDiagram } from './DftDiagram';
 import { FftButterfly } from './FftButterfly';
 
@@ -149,7 +150,8 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
           })),
         } : scene.teaching} splitDirections={!!scene.flow?.sent && !actual} />}
         <div className={'stage-canvas' + (scene.teaching ? ' teaching-canvas' : '')} ref={canvasRef} onScroll={syncHint}>
-          {scene.dft ? <DftDiagram data={scene.dft} nodes={scene.nodes}/>
+          {scene.dpTable ? <DpTable table={scene.dpTable} nodes={scene.nodes} />
+            : scene.dft ? <DftDiagram data={scene.dft} nodes={scene.nodes}/>
             : scene.fft ? <FftButterfly data={scene.fft} />
             : scene.traversal || scene.distanceMatrix || scene.flow || scene.matching ? <TeachingNetwork scene={scene} actual={showActual} />
             : scene.plane ? <PlaneSvg scene={scene} plane={scene.plane} /> : scene.huffman ? <div className="graph-details-stage">
@@ -227,7 +229,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
         {hintRight && <span className="scroll-hint" aria-hidden="true" />}
       </div>
       <div className="legend">
-        {showActual ? <TeachingLegend items={[{ state: 'tree', label: '已有流量' }, { state: 'default', label: '暂未送流' },
+        {scene.dpTable ? null : showActual ? <TeachingLegend items={[{ state: 'tree', label: '已有流量' }, { state: 'default', label: '暂未送流' },
           ...(scene.flow?.reachable ? [{ state: 'candidate' as const, label: '已用满的出口' }] : [])]} />
         : scene.traversal ? <TeachingLegend items={[
           { state: 'active', label: scene.aux?.layout === 'queue' ? '当前扩展' : '当前调用' },

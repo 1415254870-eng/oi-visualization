@@ -1,6 +1,6 @@
 import { useTranslate } from '../i18n';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { algorithms, categories, getAlgorithm } from '../algorithms/registry';
+import { algorithms, catalogGroups, getAlgorithm } from '../algorithms/registry';
 import { navigate } from '../engine/router';
 import { usePlayer } from '../engine/player';
 import { rememberScroll } from '../engine/scroll';
@@ -38,7 +38,7 @@ export function Catalog({ currentSlug, onNavigate }: { currentSlug: string; onNa
         aria-label={t("搜索算法")}
       />
       <div className="cat-scroll" ref={listRef}>
-        {(categories.some(cat => cat.slugs.includes(currentSlug)) ? categories : [...categories, { id: 'legacy', title: '补充演示', slugs: [currentSlug] }]).map((cat) => {
+        {catalogGroups.map((cat) => {
           const items = cat.slugs.map(getAlgorithm).filter((a) => !!a);
           const visible = items.filter((a) => matchesAlgorithm(a, cat.title, q, t));
           if (q && visible.length === 0 && !cat.title.toLowerCase().includes(q)) return null;

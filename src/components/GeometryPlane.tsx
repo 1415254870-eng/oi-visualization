@@ -116,7 +116,7 @@ export function PlaneSvg({ scene, plane }: { scene: Scene; plane: ScenePlane }) 
   const labels = [...groups.values()].map(group => {
     const id = group[0].id, p = at[id], active = group.some(n => focus.has(n.id));
     const name = group.map(n => n.value).join('/');
-    let note = group[0].label ?? '', tone = retained.has(id) ? green : ink;
+    let note = group[0].label ?? '', tone = retained.has(id) ? green : group[0].state === 'compare' ? amber : ink;
     if (base && [base.from, base.to].includes(id)) tone = blue;
     else if (next && [next.from, next.to].includes(id)) tone = amber;
     if (reference && active) {
