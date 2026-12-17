@@ -1,6 +1,6 @@
 import { useTranslate } from '../i18n';
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { algorithms, catalogGroups, getAlgorithm } from '../algorithms/registry';
+import { algorithms, categories, getAlgorithm } from '../algorithms/registry';
 import { navigate } from '../engine/router';
 import { usePlayer } from '../engine/player';
 import { rememberScroll } from '../engine/scroll';
@@ -38,7 +38,7 @@ export function Catalog({ currentSlug, onNavigate }: { currentSlug: string; onNa
         aria-label={t("搜索算法")}
       />
       <div className="cat-scroll" ref={listRef}>
-        {catalogGroups.map((cat) => {
+        {categories.map((cat) => {
           const items = cat.slugs.map(getAlgorithm).filter((a) => !!a);
           const visible = items.filter((a) => matchesAlgorithm(a, cat.title, q, t));
           if (q && visible.length === 0 && !cat.title.toLowerCase().includes(q)) return null;
@@ -46,7 +46,6 @@ export function Catalog({ currentSlug, onNavigate }: { currentSlug: string; onNa
             <div className="cat-group" key={cat.id}>
               <div className="cat-title">
                 {t(cat.title)}
-                {cat.stub && <span className="badge">{t(cat.stub)}</span>}
               </div>
               {visible.map((a) => (
                 <button
@@ -68,7 +67,6 @@ export function Catalog({ currentSlug, onNavigate }: { currentSlug: string; onNa
                   {passed.has(a.slug) && <span className="cat-pass" title={t('练习通过')} aria-label={t('练习通过')}>✓</span>}
                 </button>
               ))}
-              {cat.stub && !q && <div className="cat-empty">{t("本章节暂无可视化，欢迎提 PR 补充")}</div>}
             </div>
           );
         })}

@@ -1,6 +1,6 @@
 import { useTranslate } from '../i18n';
 import { useMemo, useState, useSyncExternalStore } from 'react';
-import { catalogGroups, getAlgorithm } from '../algorithms/registry';
+import { categories, getAlgorithm } from '../algorithms/registry';
 import { matchesAlgorithm } from '../engine/algorithm-search';
 import type { AlgorithmMeta } from '../engine/types';
 import { validateLessonProgress } from '../engine/learning-progress';
@@ -16,7 +16,7 @@ export function MapPage() {
   const savedLesson = useSyncExternalStore(subscribeStudy, lessonSnapshot);
   const lesson = useMemo(() => validateLessonProgress(JSON.parse(savedLesson)), [savedLesson]);
   const [query, setQuery] = useState('');
-  const groups = catalogGroups.map((category) => ({
+  const groups = categories.map((category) => ({
     category,
     visible: category.slugs.map(getAlgorithm).filter((algo): algo is AlgorithmMeta =>
       !!algo && matchesAlgorithm(algo, category.title, query, t)),
@@ -44,9 +44,9 @@ export function MapPage() {
           placeholder={t("算法名、缩写或章节，如 BFS")} />
         {query.trim() && <span className="muted" role="status">{t(count ? `找到 ${count} 个算法` : '未找到匹配的算法')}</span>}
       </div>
-      {groups.filter(({ category, visible }) => visible.length || (!query.trim() && category.stub)).map(({ category: cat, visible }) => (
+      {groups.filter(({ visible }) => visible.length).map(({ category: cat, visible }) => (
         <section className="map-section" key={cat.id}>
-          <h2>{t(cat.title)} {cat.stub && <span className="badge">{t(cat.stub)}</span>}</h2>
+          <h2>{t(cat.title)}</h2>
           <div className="card-grid">
             {visible.map((a) => {
               return (
@@ -57,13 +57,6 @@ export function MapPage() {
                 </button>
               );
             })}
-            {cat.stub && (
-              <div className="algo-card empty">
-                <span className="card-title">{t("等待贡献")}</span>
-                <span className="card-summary">{t("新建一个算法文件，在 registry 登记即可。")}</span>
-                <span className="card-meta">{t("详见 README 贡献指南")}</span>
-              </div>
-            )}
           </div>
         </section>
       ))}

@@ -1,6 +1,6 @@
 import { useTranslate } from '../i18n';
 import { useLayoutEffect, type RefObject } from 'react';
-import { catalogGroups, getAlgorithm } from '../algorithms/registry';
+import { categories, getAlgorithm } from '../algorithms/registry';
 import { usePlayer } from '../engine/player';
 import { restoreScroll } from '../engine/scroll';
 import { comparisonReplayPath, navigate, type ComparisonReplay } from '../engine/router';
@@ -34,7 +34,7 @@ function PlayerVariables() {
 export function AlgorithmPage({ slug, comparison, stageRef, onFullscreen, fullscreenError, mobileTab, onNavigate }: Props) {
   const t = useTranslate();
   const algo = getAlgorithm(slug);
-  const chapter = catalogGroups.find(c => c.slugs.includes(slug))?.title;
+  const chapter = categories.find(c => c.slugs.includes(slug))?.title;
 
   // 绘制前恢复滚动位置：配合 Catalog 里的 rememberScroll，连点算法时页面不跳回顶部
   useLayoutEffect(() => { restoreScroll(); }, [slug]);

@@ -2,7 +2,7 @@
 
 [在线学习](https://1415254870-eng.github.io/oi-visualization/) · [单文件版](https://1415254870-eng.github.io/oi-visualization/standalone.html) · [构建与测试](https://github.com/1415254870-eng/oi-visualization/actions)
 
-中文算法学习网站，按排序、设计思想、动态规划、贪心、图、计算几何、多项式与 FFT、字符串匹配八个部分组织。基于 [DS·Visual](https://github.com/Dxdnsxsty/DSVisualization) 的静态网站和回放引擎。
+中文算法学习网站，共 13 章、74 个交互演示。基于 [DS·Visual](https://github.com/Dxdnsxsty/DSVisualization) 的静态网站和回放引擎。
 
 演示支持播放、暂停、前进、回退、跳转、调速和输入数据；步骤说明和状态同步。新增专题提供伪代码，原有部分演示提供 C++ / Python 代码。
 
@@ -43,7 +43,7 @@ npm run test:browser
 
 ## 当前范围
 
-八章课程共 33 个演示。另有 41 个补充演示，可从算法地图和侧栏搜索，包括线性表、树、图和查找等。Dijkstra 与 Bellman–Ford 列入补充内容，未标为课堂必学。
+算法地图与侧栏使用同一份章节目录。第一章包括折半插入排序、希尔排序和基数排序等，第五章包括最小生成树、Dijkstra、Bellman–Ford、拓扑排序和关键路径。第九至十三章依次为线性表与链表、栈与队列、矩阵的压缩存储、树与二叉树、查找与哈希。
 
 包括排序、顺序统计量、优先队列、多路归并；递归、回溯和随机化；流水线、钢管切割、LCS、矩阵链、最优二叉搜索树；活动安排与哈夫曼编码；DFS、BFS、Floyd、最大流、二分匹配；叉积、线段相交、凸包；多项式、DFT、FFT；KMP 和有限自动机匹配。
 

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { algorithms } from '../../src/algorithms/registry';
+import { algorithms, categories } from '../../src/algorithms/registry';
 
 test('GitHub Pages 子路径可加载课程、回放终帧和按需资源', async ({page, baseURL}) => {
   test.setTimeout(120_000);
@@ -23,17 +23,24 @@ test('GitHub Pages 子路径可加载课程、回放终帧和按需资源', asyn
   await expect(page.locator('.github-link')).toHaveAttribute('href', 'https://github.com/1415254870-eng/oi-visualization');
   await expect(page).toHaveTitle(/OI 算法可视化/);
   await expect(page.locator('button.algo-card')).toHaveCount(algorithms.length);
+  const headings = categories.map(group => group.title);
+  expect(headings).toHaveLength(13);
+  expect(headings.every(title => /^[一二三四五六七八九十]+、/.test(title) && !title.includes('补充'))).toBe(true);
+  await expect(page.locator('.map-section h2')).toHaveText(headings);
   const search = page.getByRole('searchbox', {name:'搜索算法'});
   await search.fill('Dijkstra');
-  await expect(page.locator('.map-section h2').first()).toContainText('补充');
+  await expect(page.locator('.map-section h2').first()).toContainText('五、图算法');
   await page.locator('button.algo-card').filter({hasText:'Dijkstra'}).first().click();
-  await expect(page.locator('.breadcrumb')).toContainText('补充');
+  await expect(page.locator('.breadcrumb')).toContainText('五、图算法');
   await expect(page.locator('.cat-item')).toHaveCount(algorithms.length);
+  await expect(page.locator('.cat-title')).toHaveText(headings);
   const controls = page.locator('.col-center > .controls-panel');
   const slider = controls.locator('input.progress');
   for (const {slug, title} of algorithms) {
     await page.goto(prefix + '#/algo/' + slug);
     await expect(page.locator('h1').first(),slug).toContainText(title);
+    const chapter = categories.find(group => group.slugs.includes(slug))!;
+    await expect(page.locator('.breadcrumb'),slug).toContainText(chapter.title);
     await expect(page.locator('.stage-canvas'),slug).toBeVisible();
     const end = controls.getByTitle('跳到结尾 (End)');
     if (await end.isEnabled()) await end.click();

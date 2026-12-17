@@ -54,23 +54,48 @@ import { binaryInsertSort } from './sort/binary-insert';
 
 export { validateAlgorithm, validateAll } from '../engine/validate';
 
-/** 八个课程章节单独统计，其他已注册的演示归入补充目录。 */
+/** 算法地图、侧栏与面包屑共用的正式章节。 */
 export interface Category {
   id: string;
   title: string;
-  stub?: string;
   slugs: string[];
 }
 
 export const categories: Category[] = [
-  { id: 'oi-sort', title: '一、排序与顺序统计', slugs: ['sort/insert-sort','sort/merge-sort','sort/heap-sort','sort/quick-sort','sort/bubble-sort','oi/selection-statistic','oi/priority-queue','oi/multiway-merge'] },
+  { id: 'oi-sort', title: '一、排序与顺序统计', slugs: [
+    bubbleSort.slug, selectSort.slug, insertSort.slug, binaryInsertSort.slug, shellSort.slug,
+    mergeSort.slug, 'oi/multiway-merge', quickSort.slug, heapSort.slug, radixSort.slug,
+    'oi/selection-statistic', 'oi/priority-queue',
+  ] },
   { id: 'oi-design', title: '二、算法设计思想', slugs: ['recursion/factorial','oi/shuffle','oi/hiring','oi/backtracking'] },
   { id: 'oi-dp', title: '三、动态规划', slugs: ['dp/rod-cut','dp/lcs-numbers','dp/matrix-chain','dp/assembly-line','dp/optimal-bst'] },
   { id: 'oi-greedy', title: '四、贪心算法', slugs: ['greedy/activity','tree/huffman'] },
-  { id: 'oi-graph', title: '五、图算法', slugs: ['graph/dfs','graph/bfs','graph/floyd','graph/max-flow','graph/bipartite'] },
+  { id: 'oi-graph', title: '五、图算法', slugs: [
+    adjList.slug, dfsGraph.slug, bfsGraph.slug, topoSort.slug, criticalPath.slug,
+    primMst.slug, kruskalMst.slug, dijkstraShortest.slug, bellmanFord.slug, floydShortest.slug,
+    'graph/max-flow', 'graph/bipartite',
+  ] },
   { id: 'oi-geometry', title: '六、计算几何', slugs: ['geometry/cross','geometry/intersection','geometry/hull'] },
   { id: 'oi-fft', title: '七、多项式与 FFT', slugs: ['fft/polynomial','fft/dft','fft/fft'] },
   { id: 'oi-string', title: '八、字符串匹配', slugs: ['string/kmp','string/bf-match','oi/automaton'] },
+  { id: 'oi-linear', title: '九、线性表与链表', slugs: [
+    sequenceInsert.slug, sequenceDelete.slug, linkHeadInsert.slug, linkHeadInsertWithSentinel.slug,
+    linkTailInsert.slug, linkTailInsertWithSentinel.slug, linkSearch.slug, listReverse.slug,
+    doublyInsert.slug, circularJoseph.slug,
+  ] },
+  { id: 'oi-stack-queue', title: '十、栈与队列', slugs: [
+    seqStack.slug, linkedStack.slug, bracketMatch.slug, postfixEval.slug, circularQueue.slug, linkedQueue.slug,
+  ] },
+  { id: 'oi-matrix', title: '十一、矩阵的压缩存储', slugs: [
+    symmetricMatrix.slug, triDiagonal.slug, sparseTriple.slug,
+  ] },
+  { id: 'oi-tree', title: '十二、树与二叉树', slugs: [
+    preorderTree.slug, inorderTree.slug, postorderTree.slug, levelorderTree.slug,
+    bstInsert.slug, bstSearch.slug, avlInsert.slug,
+  ] },
+  { id: 'oi-search', title: '十三、查找与哈希', slugs: [
+    sequentialSearch.slug, binarySearch.slug, hashLinear.slug, hashChain.slug,
+  ] },
 ];
 
 export const algorithms: AlgorithmMeta[] = [
@@ -134,15 +159,3 @@ export const algorithms: AlgorithmMeta[] = [
 export function getAlgorithm(slug: string): AlgorithmMeta | undefined {
   return algorithms.find((a) => a.slug === slug);
 }
-
-// Keep supplemental lessons discoverable without treating them as course requirements.
-const core = new Set(categories.flatMap(group => group.slugs));
-const extras = new Map<string, Category>();
-for (const { slug, category, chapter } of algorithms) {
-  if (core.has(slug)) continue;
-  if (!extras.has(category)) {
-    extras.set(category, { id: category, title: '补充 · ' + chapter.replace(/^第 \d+ 章 /, ''), slugs: [] });
-  }
-  extras.get(category)!.slugs.push(slug);
-}
-export const catalogGroups = [...categories, ...extras.values()];

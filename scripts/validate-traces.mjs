@@ -51,11 +51,16 @@ try {
     const flag = assertErrors.length > 0 ? '  ✗' : '';
     console.log(`  ${a.slug.padEnd(28)} ${String(trace.length).padStart(4)} 步  ·  ${Object.keys(a.code).join(' / ')}${flag}`);
   }
+  const listed = new Set();
   for (const c of mod.categories) {
+    if (!c.slugs.length) errors.push(`章节 ${c.id} 为空`);
     for (const s of c.slugs) {
+      if (listed.has(s)) errors.push(`算法 ${s} 在章节目录中重复出现`);
+      listed.add(s);
       if (!slugs.has(s)) errors.push(`章节 ${c.id} 引用了不存在的算法 ${s}`);
     }
   }
+  for (const slug of slugs) if (!listed.has(slug)) errors.push(`算法 ${slug} 未编入章节`);
   errors.push(...checkSortMetrics(mod.algorithms));
   errors.push(...await checkComparisonPlayback());
   errors.push(...checkStackQueue(mod.algorithms), ...await checkPlayerRoute());
