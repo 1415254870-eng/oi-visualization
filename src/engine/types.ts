@@ -118,7 +118,7 @@ export interface Scene {
   aux?: SceneAux;
   output?: { label: string; values: string[] }; // 累计输出，顺序与当前步骤一致
   huffmanQueue?: { id: string; name: string; weight: number; fresh: boolean }[];
-  huffman?: { wpl: number; rows: { id: string; symbol: string; weight: number; bits: string; path: string[] }[] };
+  huffman?: { wpl: number; rounds: number[][]; rows: { id: string; symbol: string; weight: number; bits: string; path: string[] }[] };
   shortestPath?: {
     source: string;
     complete: boolean;

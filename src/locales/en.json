@@ -1366,6 +1366,7 @@
   "哈夫曼树每轮合并的是哪两棵树？": "Which two trees does Huffman’s algorithm merge at each step?",
   "哈夫曼编码 · WPL =": "Huffman Codes · WPL =",
   "哈夫曼编码为什么不需要分隔符？": "Why can Huffman codes be decoded without separators?",
+  "每轮升序排列，取最小的两个权值": "Each round in ascending order · merge the two smallest",
   "根节点按权值升序排列": "Roots by increasing weight",
   "节点": "Node",
   "状态": "Status",

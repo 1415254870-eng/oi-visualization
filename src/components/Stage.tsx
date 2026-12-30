@@ -154,7 +154,17 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
             : scene.dft ? <DftDiagram data={scene.dft} nodes={scene.nodes}/>
             : scene.fft ? <FftButterfly data={scene.fft} />
             : scene.traversal || scene.distanceMatrix || scene.flow || scene.matching ? <TeachingNetwork scene={scene} actual={showActual} />
-            : scene.plane ? <PlaneSvg scene={scene} plane={scene.plane} /> : scene.huffman ? <div className="graph-details-stage">
+            : scene.plane ? <PlaneSvg scene={scene} plane={scene.plane} /> : scene.huffman ? <>
+            <div className="huffman-history">
+              <strong>{t('每轮升序排列，取最小的两个权值')}</strong>
+              {scene.huffman.rounds.map(([a, b, ...rest], index) =>
+                <div key={index}>
+                  <span className="muted">#{index + 1}</span>
+                  <span><b>{a} + {b}</b> {rest.join('  ')}</span>
+                  <strong>→ {a + b}</strong>
+                </div>)}
+            </div>
+            <div className="graph-details-stage">
             <div className="graph-details-graph"><TreeGraphSvg scene={pathScene} compact onSelectVertex={setSelectedVertex}
               vertexLabels={new Map(scene.huffman.rows.map(({ id, symbol }) => [id, symbol]))} /></div>
             <div className="graph-details">
@@ -168,7 +178,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
               </table>
               <p className="graph-detail-note">{t("左边为 0，右边为 1。选择叶子或表中字符可高亮编码路径。")}</p>
             </div>
-          </div> : scene.huffmanQueue || scene.primTable || scene.disjointSet ? <div className={scene.huffmanQueue ? 'graph-details-stage huffman-stage' : 'graph-details-stage'}>
+          </div></> : scene.huffmanQueue || scene.primTable || scene.disjointSet ? <div className={scene.huffmanQueue ? 'graph-details-stage huffman-stage' : 'graph-details-stage'}>
             <div className="graph-details-graph"><TreeGraphSvg scene={scene} compact /></div>
             <GraphDetails scene={scene} />
           </div> : scene.shortestPath ? <div className="shortest-path-stage">

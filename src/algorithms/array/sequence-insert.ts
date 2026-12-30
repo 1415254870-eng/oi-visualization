@@ -20,7 +20,7 @@ function exampleCode(input: number[]): Record<string, CodeLine[]> {
       { text: '  if (pos < 1 || pos > length + 1) return false;', anchor: 'check' },
       { text: '  if (length >= MAX) return false;', anchor: 'full' },
       { text: '  for (int j = length - 1; j >= pos - 1; j--)', anchor: 'shiftHead' },
-      { text: '    L[to] = L[from];', anchor: 'shift' },
+      { text: '    L[j + 1] = L[j];', anchor: 'shift' },
       { text: '  L[pos - 1] = value;', anchor: 'assign' },
       { text: '  length++;', anchor: 'len' },
       { text: '  return true;', anchor: 'done' },

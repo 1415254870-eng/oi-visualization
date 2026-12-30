@@ -14,6 +14,8 @@ test('哈夫曼同权保持创建顺序，回退还原队列', async ({ page }) 
   await expect(queue).toContainText('4 + 4 = 8');
   await page.keyboard.press('ArrowLeft');
   await expect(names).toHaveText(['B', 'C', 'A', 'D']);
+  await page.keyboard.press('End');
+  await expect(page.locator('.huffman-history b')).toHaveText(['2 + 2', '4 + 4', '7 + 8']);
 });
 
 test('哈夫曼点选叶子高亮编码路径，下载包含当前输入', async ({ page }) => {

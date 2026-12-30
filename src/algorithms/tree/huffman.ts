@@ -137,6 +137,7 @@ int main() {
     let roots = order.slice();
     const sortedRoots = () => [...roots].sort((a, b) => weight[a] - weight[b]);
     let queue = sortedRoots();
+    const rounds: number[][] = [];
     let encoding: NonNullable<TraceStep['scene']['huffman']> | undefined;
 
     const push = (anchor: string, phase: string, caption: string) => {
@@ -183,6 +184,7 @@ int main() {
     while (roots.length > 1) {
       // 根按创建顺序追加，稳定排序与 Python 的同权处理一致。
       const [a, b] = queue;
+      rounds.push(queue.map(id => weight[id]));
       states[a] = 'active';
       states[b] = 'active';
       selText = `${name[a]}(${weight[a]}) + ${name[b]}(${weight[b]})`;
@@ -229,7 +231,7 @@ int main() {
       kids[id].forEach((child, bit) => walk(child, bits + bit, [...path, child]));
     };
     walk(rootId, '', [rootId]);
-    encoding = { wpl, rows: rows.sort((a, b) => a.symbol.localeCompare(b.symbol)) };
+    encoding = { wpl, rounds, rows: rows.sort((a, b) => a.symbol.localeCompare(b.symbol)) };
     states[rootId] = 'found';
     selText = '—';
     lastSum = '—';

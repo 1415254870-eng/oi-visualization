@@ -17,7 +17,7 @@ function exampleCode(input: number[]): Record<string, CodeLine[]> {
       { text: '  if (pos < 1 || pos > length) return false;', anchor: 'check' },
       { text: '  value = L[pos - 1];' },
       { text: '  for (int j = pos - 1; j < length - 1; j++)', anchor: 'loopHead' },
-      { text: '    L[to] = L[from];', anchor: 'shift' },
+      { text: '    L[j] = L[j + 1];', anchor: 'shift' },
       { text: '  length--;', anchor: 'len' },
       { text: '  return true;', anchor: 'done' },
       { text: '}' },
