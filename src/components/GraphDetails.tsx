@@ -4,6 +4,27 @@ import type { Scene } from '../engine/types';
 /** 图旁的教学状态面板：只读取当前步骤快照，回退时无需额外维护状态。 */
 export function GraphDetails({ scene }: { scene: Scene }) {
   const t = useTranslate();
+  if (scene.huffmanQueue) {
+    const rows = scene.huffmanQueue;
+    const [a, b] = rows;
+    const picking = scene.nodes.some(n => n.id === a.id && n.state === 'active');
+    return <div className="graph-details huffman-queue">
+      <table>
+        <caption>{t('根节点按权值升序排列')}</caption>
+        <thead><tr><th scope="col">{t('节点')}</th><th scope="col">{t('权值')}</th><th scope="col">{t('状态')}</th></tr></thead>
+        <tbody>{rows.map(({ id, name, weight, fresh }, i) =>
+          <tr key={id} className={fresh ? 'fresh' : i < 2 ? 'pair' : undefined}>
+            <th scope="row">{name}</th><td>{weight}</td>
+            <td>{fresh ? t('新入队') : i < 2 ? t(picking ? '本轮取出' : '待取出') : '—'}</td>
+          </tr>)}</tbody>
+      </table>
+      <div className="huffman-sum">{b ? <>
+        {t(picking ? '本轮合并' : '下一次合并')}
+        <strong>{a.weight} + {b.weight} = {a.weight + b.weight}</strong>
+      </> : <strong>{t('根权值')} = {a.weight}</strong>}</div>
+      {b && <p className="graph-detail-note">{t('同权时，先创建的节点排在前面。')}</p>}
+    </div>;
+  }
   if (scene.distanceMatrix) {
     const { labels, values, i, j, k, updated } = scene.distanceMatrix;
     const comparing = i !== null && j !== null && k !== null;

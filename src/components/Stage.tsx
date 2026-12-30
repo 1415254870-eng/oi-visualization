@@ -168,7 +168,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
               </table>
               <p className="graph-detail-note">{t("左边为 0，右边为 1。选择叶子或表中字符可高亮编码路径。")}</p>
             </div>
-          </div> : scene.primTable || scene.disjointSet ? <div className="graph-details-stage">
+          </div> : scene.huffmanQueue || scene.primTable || scene.disjointSet ? <div className={scene.huffmanQueue ? 'graph-details-stage huffman-stage' : 'graph-details-stage'}>
             <div className="graph-details-graph"><TreeGraphSvg scene={scene} compact /></div>
             <GraphDetails scene={scene} />
           </div> : scene.shortestPath ? <div className="shortest-path-stage">

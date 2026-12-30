@@ -135,11 +135,16 @@ int main() {
       order.push(id);
     });
     let roots = order.slice();
+    const sortedRoots = () => [...roots].sort((a, b) => weight[a] - weight[b]);
+    let queue = sortedRoots();
     let encoding: NonNullable<TraceStep['scene']['huffman']> | undefined;
 
     const push = (anchor: string, phase: string, caption: string) => {
       const nodes = [node('forest', '森林', 'default')];
-      for (const id of order) nodes.push(node(id, weight[id], states[id] ?? 'default', label[id]));
+      for (const id of order) {
+        const rootLabel = !encoding && !parent[id] ? name[id] : label[id];
+        nodes.push(node(id, weight[id], states[id] ?? 'default', rootLabel));
+      }
       const edges: SceneEdge[] = [];
       for (const id of order) {
         const p = parent[id];
@@ -152,7 +157,13 @@ int main() {
       if (encoding) edges.sort((a, b) => Number(a.label) - Number(b.label));
       emit(anchor,
         phase,
-        { ...treeScene(encoding ? nodes.slice(1) : nodes, edges, encoding ? `WPL = ${encoding.wpl}` : `森林中还有 ${roots.length} 棵树`), huffman: encoding },
+        {
+          ...treeScene(encoding ? nodes.slice(1) : nodes, edges, encoding ? `WPL = ${encoding.wpl}` : `森林中还有 ${roots.length} 棵树`),
+          huffman: encoding,
+          huffmanQueue: encoding ? undefined : queue.map(id => ({
+            id, name: name[id], weight: weight[id], fresh: states[id] === 'insert',
+          })),
+        },
         {
           森林规模: roots.length,
           本轮选中: selText,
@@ -171,9 +182,7 @@ int main() {
 
     while (roots.length > 1) {
       // 根按创建顺序追加，稳定排序与 Python 的同权处理一致。
-      const sorted = [...roots].sort((x, y) => weight[x] - weight[y]);
-      const a = sorted[0];
-      const b = sorted[1];
+      const [a, b] = queue;
       states[a] = 'active';
       states[b] = 'active';
       selText = `${name[a]}(${weight[a]}) + ${name[b]}(${weight[b]})`;
@@ -194,6 +203,7 @@ int main() {
       order.push(nid);
       roots = roots.filter((r) => r !== a && r !== b);
       roots.push(nid);
+      queue = sortedRoots();
       states[nid] = 'insert';
       states[a] = 'default';
       states[b] = 'default';
@@ -204,6 +214,7 @@ int main() {
         `${weight[a]} + ${weight[b]} = ${weight[nid]}，新建结点 ${nid} 作为 ${name[a]} 与 ${name[b]} 的父结点，森林规模减为 ${roots.length}。`,
       );
       activeEdges = new Set();
+      states[nid] = 'default';
     }
 
     const rootId = roots[0];

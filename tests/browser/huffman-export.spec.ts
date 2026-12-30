@@ -1,6 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+test('哈夫曼同权保持创建顺序，回退还原队列', async ({ page }) => {
+  await page.goto('/#/algo/tree/huffman?input=4,2,2,7&step=1');
+  const queue = page.locator('.huffman-queue');
+  const names = queue.locator('tbody th');
+  await expect(names).toHaveText(['B', 'C', 'A', 'D']);
+  await expect(queue.locator('.pair')).toHaveCount(2);
+  await expect(queue).toContainText('2 + 2 = 4');
+  await page.keyboard.press('ArrowRight');
+  await expect(names).toHaveText(['A', 'h4', 'D']);
+  await expect(queue.locator('.fresh th')).toHaveText('h4');
+  await expect(queue).toContainText('4 + 4 = 8');
+  await page.keyboard.press('ArrowLeft');
+  await expect(names).toHaveText(['B', 'C', 'A', 'D']);
+});
+
 test('哈夫曼点选叶子高亮编码路径，下载包含当前输入', async ({ page }) => {
   await page.goto('/#/algo/tree/huffman');
   await page.getByLabel('自定义数据').fill('3, 5');

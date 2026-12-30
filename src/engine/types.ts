@@ -117,6 +117,7 @@ export interface Scene {
   cols?: number; // array 折行成二维网格（矩阵、哈希表）时每行格子数
   aux?: SceneAux;
   output?: { label: string; values: string[] }; // 累计输出，顺序与当前步骤一致
+  huffmanQueue?: { id: string; name: string; weight: number; fresh: boolean }[];
   huffman?: { wpl: number; rows: { id: string; symbol: string; weight: number; bits: string; path: string[] }[] };
   shortestPath?: {
     source: string;

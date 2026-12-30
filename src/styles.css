@@ -434,6 +434,13 @@ select:hover { border-color: #d8dbe3; }
 .graph-details .matrix-updated, .graph-details .detail-updated { background: #EAF3DE; }
 .graph-detail-note { margin: 12px 0 0; color: var(--muted); line-height: 1.7; overflow-wrap: anywhere; }
 .graph-details h3 { font-size: 13px; margin: 0 0 8px; }
+.huffman-stage .graph-details-graph { flex: 1 1 310px; }
+.huffman-stage .huffman-queue { width: 210px; font-variant-numeric: tabular-nums; }
+.huffman-queue :is(th, td) { padding: 5px 2px; }
+.huffman-queue .pair > * { background: #eeedfe; color: #423796; font-weight: 600; }
+.huffman-queue .fresh > * { background: #eaf3de; color: #365918; font-weight: 600; }
+.huffman-sum { display: grid; gap: 3px; margin-top: 8px; text-align: center; color: var(--muted); }
+.huffman-sum strong { font-size: 16px; color: var(--accent); }
 .component-groups { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .component-card { flex: 1 1 130px; padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
 .component-root { display: block; color: var(--muted); font-size: 11px; margin-bottom: 5px; }
