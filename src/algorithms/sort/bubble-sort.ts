@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 export const bubbleSort: AlgorithmMeta = {
   slug: 'sort/bubble-sort',
@@ -64,7 +65,7 @@ export const bubbleSort: AlgorithmMeta = {
     { q: '一趟扫描中没有任何交换，说明什么？', options: ['代码有错', '序列已经有序，可提前结束', '需要再扫一趟', '数据全相等'], answer: 1, explain: '没有逆序对即整体有序，swapped 优化可将最好情况降为 O(n)。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const vals = (input.length >= 2 ? input : [20, 60, 30, 10, 40]).slice(0, 10);
     const n = vals.length;
     const order = vals.map((_, i) => `b${i}`); // 元素身份固定，交换时只换位置 → SVG 平移动画
@@ -73,7 +74,6 @@ export const bubbleSort: AlgorithmMeta = {
     let sortedFrom = n;
     let comparisons = 0;
     let swaps = 0;
-    let k = 0;
 
     const snapshot = (states: Record<string, NodeState>) =>
       arrayScene(
@@ -81,8 +81,7 @@ export const bubbleSort: AlgorithmMeta = {
         [], n, `未排序区间长度 ${sortedFrom}`,
       );
     const push = (anchor: string, phase: string, caption: string, states: Record<string, NodeState> = {}, extra: Record<string, string | number> = {}) => {
-      steps.push(makeStep(k++, anchor, phase, snapshot(states), { 比较次数: comparisons, 交换次数: swaps, ...extra }, caption));
-      steps[steps.length - 1].metrics = { comparisons, swaps, writes: swaps * 2 };
+      emit(anchor, phase, snapshot(states), { 比较次数: comparisons, 交换次数: swaps, ...extra }, caption).metrics = { comparisons, swaps, writes: swaps * 2 };
     };
 
     for (let i = 0; i < n - 1; i++) {

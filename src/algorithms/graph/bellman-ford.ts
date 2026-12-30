@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, EdgeState, TraceStep } from '../../engine/types';
-import { edge, graphScene, makeStep, nodeAt } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, EdgeState } from '../../engine/types';
+import { edge, graphScene, nodeAt } from '../../engine/scene';
 import { customGraphInput, decodeCustomGraph } from '../../engine/structure-input';
 
 /** 固定 5 顶点有向带权图（含负权边，但不存在负权回路）：A→B6、A→C7、B→C8、B→D5、B→E-4、C→D-3、D→E9、E→C7 */
@@ -111,8 +112,7 @@ export const bellmanFord: AlgorithmMeta = {
     const ids = vertices.map((v) => `v${v}`);
     const dedges = custom?.edges ?? DEDGES.filter(([a, b]) => a < n && b < n);
     const m = dedges.length;
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     const dist: number[] = Array(n).fill(INF);
     const pred: number[] = Array(n).fill(-1);
     let curEdge = -1;
@@ -132,27 +132,23 @@ export const bellmanFord: AlgorithmMeta = {
         else if (pred[b] === a) st = 'tree';
         return edge(ids[a], ids[b], String(w), st, true);
       });
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          graphScene(
-            nodes,
-            edges,
-            `第 ${round || 0} 轮　本轮已更新 ${changed} 条　累计 ${total} 次`,
-          ),
-          {
-            轮次: round || '—',
-            当前边: curEdge >= 0 ? `${vertices[dedges[curEdge][0]]}→${vertices[dedges[curEdge][1]]}` : '—',
-            dist变化: relaxText,
-            dist: vertices.map((v, i) => `${v}:${show(dist[i])}`).join(' '),
-            累计更新: total,
-            本轮更新: changed,
-            负权回路: cycleStatus,
-          },
-          caption,
+      emit(anchor,
+        phase,
+        graphScene(
+          nodes,
+          edges,
+          `第 ${round || 0} 轮　本轮已更新 ${changed} 条　累计 ${total} 次`,
         ),
+        {
+          轮次: round || '—',
+          当前边: curEdge >= 0 ? `${vertices[dedges[curEdge][0]]}→${vertices[dedges[curEdge][1]]}` : '—',
+          dist变化: relaxText,
+          dist: vertices.map((v, i) => `${v}:${show(dist[i])}`).join(' '),
+          累计更新: total,
+          本轮更新: changed,
+          负权回路: cycleStatus,
+        },
+        caption,
       );
     };
 

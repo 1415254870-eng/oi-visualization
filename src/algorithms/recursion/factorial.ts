@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 const defaultN = 5;
 const cppCall = (n: number) => `  std::cout << Fact(${n});`;
@@ -68,9 +69,8 @@ export const factorial: AlgorithmMeta = {
     { q: '递归求阶乘的空间复杂度是？', options: ['O(1)', 'O(n)', 'O(n²)', 'O(log n)'], answer: 1, explain: '每层调用占一个栈帧，深度为 n+1，故为 O(n)。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const n = Math.min(Math.max(Math.trunc(input[0] || 5), 3), 8);
-    let t = 0;
 
     const push = (
       anchor: string,
@@ -85,26 +85,22 @@ export const factorial: AlgorithmMeta = {
         stack[index]?.includes('=') ? 'sorted' : index === stack.length - 1 ? 'active' : 'default',
       ));
       const pointers = [{ label: '栈顶', index: stack.length ? stack.length - 1 : null }];
-      steps.push(
-        makeStep(
-          t++,
-          anchor,
-          phase,
-          {
-            ...arrayScene(nodes, pointers, n + 1, stack.length
-              ? `当前调用 ${stack.at(-1)} · 递归深度 ${stack.length}`
-              : `调用栈已清空 · fact(${n}) = ${extra.返回值}`),
-            layout: 'call-stack',
-          },
-          {
-            当前n: cur === null ? '—' : cur,
-            递归深度: stack.length,
-            返回值: extra['返回值'] ?? '—',
-            栈顶: stack.length ? stack[stack.length - 1] : '空',
-          },
-          caption,
-          stack.length ? [...stack] : undefined,
-        ),
+      emit(anchor,
+        phase,
+        {
+          ...arrayScene(nodes, pointers, n + 1, stack.length
+            ? `当前调用 ${stack.at(-1)} · 递归深度 ${stack.length}`
+            : `调用栈已清空 · fact(${n}) = ${extra.返回值}`),
+          layout: 'call-stack',
+        },
+        {
+          当前n: cur === null ? '—' : cur,
+          递归深度: stack.length,
+          返回值: extra['返回值'] ?? '—',
+          栈顶: stack.length ? stack[stack.length - 1] : '空',
+        },
+        caption,
+        stack.length ? [...stack] : undefined,
       );
     };
 

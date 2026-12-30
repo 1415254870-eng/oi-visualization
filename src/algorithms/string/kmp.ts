@@ -1,6 +1,7 @@
-import type { AlgorithmMeta, NodeState, ScenePointer, TraceStep } from '../../engine/types';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, ScenePointer } from '../../engine/types';
 import { decodeMatchInput, STRING_MATCH_INPUT as SPEC, validateInput } from '../../engine/input';
-import { auxStruct, gridScene, makeStep, node, stringMatchScene } from '../../engine/scene';
+import { auxStruct, gridScene, node, stringMatchScene } from '../../engine/scene';
 
 /** 输入约定：第 1 个数是模式串长度 m，接着是主串字符，最后 m 个数是模式串；1–26 映射为 a–z。 */
 const FALLBACK = [5, 1, 2, 1, 2, 1, 2, 3, 1, 2, 1, 2, 1, 2, 3];
@@ -111,7 +112,7 @@ export const kmpMatch: AlgorithmMeta = {
     { q: 'KMP 的总时间复杂度是？', options: ['O(n×m)', 'O(n+m)', 'O(n²)', 'O(m²)'], answer: 1, explain: '求 next 为 O(m)，匹配为 O(n)，相加即 O(n+m)。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     // 与 UI 校验共用同一条规则：不存在「校验通过但生成器回退默认串」的缝隙
     const src = validateInput(SPEC, input) ? FALLBACK : input;
     const [main, pattern] = decodeMatchInput(src);
@@ -120,7 +121,6 @@ export const kmpMatch: AlgorithmMeta = {
     const m = T.length;
     const n = S.length;
     const nextArr: (number | null)[] = Array.from({ length: m }, () => null);
-    let k = 0;
 
     const nextAux = (hot: number) =>
       auxStruct(
@@ -156,28 +156,24 @@ export const kmpMatch: AlgorithmMeta = {
       const pointers: ScenePointer[] = [{ label: 'i', index: a }];
       if (b >= 0) pointers.push({ label: 'j', index: cols + d + b });
 
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          '求 next',
-          {
-            ...gridScene(
-              [...top, ...bottom],
-              cols,
-              pointers,
-              `T = ${T.join('')}　上排固定不动，下排是 T 右移 ${d} 位的副本　紫色后缀与正下方的绿色前缀逐位相同`,
-            ),
-            aux: nextAux(a),
-          },
-          {
-            i: a,
-            j: b,
-            右移位数: d,
-            公共前后缀长度: Math.max(b, 0),
-          },
-          caption,
-        ),
+      emit(anchor,
+        '求 next',
+        {
+          ...gridScene(
+            [...top, ...bottom],
+            cols,
+            pointers,
+            `T = ${T.join('')}　上排固定不动，下排是 T 右移 ${d} 位的副本　紫色后缀与正下方的绿色前缀逐位相同`,
+          ),
+          aux: nextAux(a),
+        },
+        {
+          i: a,
+          j: b,
+          右移位数: d,
+          公共前后缀长度: Math.max(b, 0),
+        },
+        caption,
       );
     };
 
@@ -251,23 +247,19 @@ export const kmpMatch: AlgorithmMeta = {
       const mainNodes = S.map((c, x) => node(`s${x}`, c, hotS[x] ?? 'default'));
       const patternNodes = T.map((c, x) => node(`t${x}`, c, hotT[x] ?? 'default'));
 
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          '匹配',
-          {
-            ...stringMatchScene(mainNodes, patternNodes, offset, i, j, `主串 ${main} · 模式串 ${pattern}`),
-            aux: nextAux(j >= 0 ? j : 0),
-          },
-          {
-            i,
-            j,
-            对齐位置: offset,
-            比较次数: compares,
-          },
-          caption,
-        ),
+      emit(anchor,
+        '匹配',
+        {
+          ...stringMatchScene(mainNodes, patternNodes, offset, i, j, `主串 ${main} · 模式串 ${pattern}`),
+          aux: nextAux(j >= 0 ? j : 0),
+        },
+        {
+          i,
+          j,
+          对齐位置: offset,
+          比较次数: compares,
+        },
+        caption,
       );
     };
 

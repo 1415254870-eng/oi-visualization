@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, ListLink, ScenePointer, TraceStep } from '../../engine/types';
-import { listScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, ListLink, ScenePointer } from '../../engine/types';
+import { listScene, node } from '../../engine/scene';
 
 export const listReverse: AlgorithmMeta = {
   slug: 'list/reverse', title: '单链表 · 就地逆置', chapter: '第 2 章 线性表', category: 'ch2', summary: '逐个摘下原链表结点，头插到新链表。', complexity: { time: 'O(n)', space: 'O(1)' }, difficulty: '进阶', inputHint: '输入 2–8 个整数作为链表结点，观察 next 指针反转。', defaultInput: [10, 20, 30, 40], input: { min: -999, max: 999, minLen: 2, maxLen: 8 },
@@ -9,7 +10,7 @@ export const listReverse: AlgorithmMeta = {
     const indices = input.map((_, index) => index);
     const next = indices.map<number | null>((index) => index + 1 < indices.length ? index + 1 : null);
     const reversed: number[] = [];
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     let pre: number | null = null;
     let p: number | null = indices[0] ?? null;
     const label = (index: number | null) => index === null ? 'NULL' : input[index];
@@ -24,12 +25,11 @@ export const listReverse: AlgorithmMeta = {
       const pointers: ScenePointer[] = [{ label: 'pre', index: indexOf(pre) }, { label: 'p', index: indexOf(p) }];
       if (q !== undefined) pointers.push({ label: 'q', index: indexOf(q) });
       const listLinks: ListLink[] = next.map((to, from) => ({ from: nodeId(from), to: to === null ? null : nodeId(to), field: 'next' }));
-      steps.push(makeStep(
-        steps.length, anchor, phase,
-        { ...listScene(nodes, pointers, `已反转 ${reversed.length} 个结点的 next`), listLinks },
-        { pre: label(pre), p: label(p), ...(q !== undefined ? { q: label(q) } : {}) },
-        caption,
-      ));
+      emit(anchor, phase,
+      { ...listScene(nodes, pointers, `已反转 ${reversed.length} 个结点的 next`), listLinks },
+      { pre: label(pre), p: label(p), ...(q !== undefined ? { q: label(q) } : {}) },
+      caption,
+      );
     };
 
     push('init', '初始化', 'pre = NULL，p 指向原链表首结点。');

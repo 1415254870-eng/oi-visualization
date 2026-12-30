@@ -1,6 +1,8 @@
-import type { AlgorithmMeta, CodeLine, NodeState, TraceStep } from '../../engine/types';
+import { shifts } from './storage';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, CodeLine, NodeState } from '../../engine/types';
 import { decodeArrayPositionInput } from '../../engine/input';
-import { arrayScene, cells, makeStep } from '../../engine/scene';
+import { arrayScene, cells } from '../../engine/scene';
 
 const CAP = 8;
 const defaultInput = [20, 60, 30, 10, 40, 99];
@@ -18,7 +20,7 @@ function exampleCode(input: number[]): Record<string, CodeLine[]> {
       { text: '  if (pos < 1 || pos > length + 1) return false;', anchor: 'check' },
       { text: '  if (length >= MAX) return false;', anchor: 'full' },
       { text: '  for (int j = length - 1; j >= pos - 1; j--)', anchor: 'shiftHead' },
-      { text: '    L[j + 1] = L[j];', anchor: 'shift' },
+      { text: '    L[to] = L[from];', anchor: 'shift' },
       { text: '  L[pos - 1] = value;', anchor: 'assign' },
       { text: '  length++;', anchor: 'len' },
       { text: '  return true;', anchor: 'done' },
@@ -81,7 +83,7 @@ export const sequenceInsert: AlgorithmMeta = {
     { q: '为什么必须从最后一个元素开始后移？', options: ['为了更快', '避免覆盖尚未搬走的元素', '因为数组下标从 0 开始', '没有理由，习惯而已'], answer: 1, explain: '从前往后会把后面的原始值覆盖掉，导致后续移动读到错误数据。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const { values, position } = decodeArrayPositionInput(input.length >= 2 ? input : defaultInput);
     const value = values[values.length - 1];
     const initial = values.slice(0, -1);
@@ -89,7 +91,6 @@ export const sequenceInsert: AlgorithmMeta = {
     const L: (number | null)[] = Array.from({ length: CAP }, () => null);
     initial.forEach((v, i) => { L[i] = v; });
     let len = initial.length;
-    let k = 0;
 
     const push = (
       anchor: string,
@@ -99,17 +100,17 @@ export const sequenceInsert: AlgorithmMeta = {
       labels: Record<number, string> = {},
       extra: Record<string, string | number> = {},
     ) => {
-      steps.push(makeStep(
-        k++, anchor, phase,
-        arrayScene(cells(L, CAP, states, labels), [], CAP, `容量 ${CAP} · 表长 ${len}`),
-        { 位序: position, 下标: index, 表长: len, 插入值: value, ...extra },
-        caption,
-      ));
+      emit(anchor, phase,
+      arrayScene(cells(L, CAP, states, labels), [], CAP, `容量 ${CAP} · 表长 ${len}`),
+      { 位序: position, 下标: index, 表长: len, 插入值: value, ...extra },
+      caption,
+      );
     };
 
     push('check', '合法性检查', `位序 ${position} 在 [1, ${len + 1}] 内，允许插入。`, { [index]: 'compare' }, { [index]: 'pos' });
     push('full', '容量检查', `表长 ${len} < 容量 ${CAP}，仍有空闲格子。`, {}, {}, {});
-    for (let j = len - 1; j >= index; j--) {
+    for (const { from, to } of shifts(len, index, 'insert')) {
+      const j = from;
       push('shiftHead', '元素后移', `从最后一个元素 L[${j}] = ${initial[j]} 开始倒序搬移。`, { [j]: 'active' }, { [j]: 'j' }, { j });
       L[j + 1] = L[j];
       L[j] = null;

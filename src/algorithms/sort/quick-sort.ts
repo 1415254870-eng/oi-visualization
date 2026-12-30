@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, ScenePointer, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, ScenePointer } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 export const quickSort: AlgorithmMeta = {
   slug: 'sort/quick-sort',
@@ -82,8 +83,7 @@ export const quickSort: AlgorithmMeta = {
     const arr = [...vals];
     const ids = arr.map((_, i) => `p${i}`);
     const final = new Set<number>();
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     let comparisons = 0;
     let writes = 0;
 
@@ -102,23 +102,18 @@ export const quickSort: AlgorithmMeta = {
         { label: 'i', index: info.i >= 0 ? info.i : null },
         { label: 'j', index: info.j >= 0 ? info.j : null },
       ];
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          arrayScene(nodes, pointers, n, `当前区间 [${info.lo}, ${info.hi}]，枢轴 ${info.pivot === '—' ? '未定' : info.pivot}`),
-          {
-            区间: `[${info.lo}, ${info.hi}]`,
-            枢轴: info.pivot,
-            i: info.i,
-            j: info.j,
-          },
-          caption,
-          stack.length ? [...stack] : undefined,
-        ),
-      );
-      steps[steps.length - 1].metrics = { comparisons, swaps: 0, writes };
+      emit(anchor,
+        phase,
+        arrayScene(nodes, pointers, n, `当前区间 [${info.lo}, ${info.hi}]，枢轴 ${info.pivot === '—' ? '未定' : info.pivot}`),
+        {
+          区间: `[${info.lo}, ${info.hi}]`,
+          枢轴: info.pivot,
+          i: info.i,
+          j: info.j,
+        },
+        caption,
+        stack.length ? [...stack] : undefined,
+      ).metrics = { comparisons, swaps: 0, writes };
     };
 
     const qs = (s: number, t: number, stack: string[]): void => {

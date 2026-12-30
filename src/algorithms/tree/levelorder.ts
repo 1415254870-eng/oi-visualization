@@ -1,6 +1,7 @@
+import { lesson } from '../../engine/lesson';
 import { levelTree, TREE_LEVEL_INPUT } from '../../engine/structure-input';
-import type { AlgorithmMeta, EdgeState, NodeState, SceneEdge, TraceStep } from '../../engine/types';
-import { edge, makeStep, node, treeScene } from '../../engine/scene';
+import type { AlgorithmMeta, EdgeState, NodeState, SceneEdge } from '../../engine/types';
+import { edge, node, treeScene } from '../../engine/scene';
 
 const DEFAULT = [1, 2, 3, 4, 5, 6, 7];
 
@@ -77,8 +78,7 @@ export const levelorderTree: AlgorithmMeta = {
       if (left[i] >= 0) baseEdges.push({ ...edge(ids[i], ids[left[i]]), side: 'left' });
       if (right[i] >= 0) baseEdges.push({ ...edge(ids[i], ids[right[i]]), side: 'right' });
     }
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     const states: Record<string, NodeState> = {};
     const edgeStates: Record<string, EdgeState> = {};
     const queue: number[] = [];
@@ -93,29 +93,25 @@ export const levelorderTree: AlgorithmMeta = {
         ...e,
         state: edgeStates[`${e.from}>${e.to}`] ?? ('default' as EdgeState),
       }));
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          {
-            ...treeScene(nodes, edges, `队列：[${queueText()}]`),
-            aux: {
-              label: '待访问结点队列',
-              layout: 'queue',
-              nodes: queue.slice(head).map((index, position, pending) => node(ids[index], vals[index],
-                position === pending.length - 1 && ['pushroot', 'enql', 'enqr'].includes(anchor) && phase.includes('入队')
-                  ? 'insert' : position === 0 ? 'active' : 'default')),
-            },
+      emit(anchor,
+        phase,
+        {
+          ...treeScene(nodes, edges, `队列：[${queueText()}]`),
+          aux: {
+            label: '待访问结点队列',
+            layout: 'queue',
+            nodes: queue.slice(head).map((index, position, pending) => node(ids[index], vals[index],
+              position === pending.length - 1 && ['pushroot', 'enql', 'enqr'].includes(anchor) && phase.includes('入队')
+                ? 'insert' : position === 0 ? 'active' : 'default')),
           },
-          {
-            队首: head < queue.length ? vals[queue[head]] : '空',
-            队尾: head < queue.length ? vals[queue[queue.length - 1]] : '空',
-            队列内容: queueText(),
-            已访问: seq.length,
-          },
-          caption,
-        ),
+        },
+        {
+          队首: head < queue.length ? vals[queue[head]] : '空',
+          队尾: head < queue.length ? vals[queue[queue.length - 1]] : '空',
+          队列内容: queueText(),
+          已访问: seq.length,
+        },
+        caption,
       );
     };
 

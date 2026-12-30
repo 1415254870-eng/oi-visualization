@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 export const postfixEval: AlgorithmMeta = {
   slug: 'stack/postfix-eval',
@@ -43,22 +44,21 @@ export const postfixEval: AlgorithmMeta = {
   generate: (input) => {
     const tokens = [String(input[0]), String(input[1]), String(input[2]), '×', '+'];
     const stack: number[] = [];
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const push = (anchor: string, caption: string, pos: number, operands: Record<string, number> = {}) => {
-      steps.push(makeStep(
-        steps.length, anchor, '求值',
-        {
-          ...arrayScene(tokens.map((value, i) => node(`t${i}`, value, i === pos ? 'active' : 'default')),
-            [{ label: '当前记号', index: pos }]),
-          aux: {
-            label: '操作数栈', layout: 'stack',
-            nodes: Array.from({ length: 3 }, (_, i) => node(`s${i}`, stack[i] ?? '',
-              i === stack.length - 1 && (anchor === 'push' || anchor === 'calc') ? 'insert' : 'default')),
-            pointers: [{ label: 'top', index: stack.length ? stack.length - 1 : null }],
-          },
+      emit(anchor, '求值',
+      {
+        ...arrayScene(tokens.map((value, i) => node(`t${i}`, value, i === pos ? 'active' : 'default')),
+          [{ label: '当前记号', index: pos }]),
+        aux: {
+          label: '操作数栈', layout: 'stack',
+          nodes: Array.from({ length: 3 }, (_, i) => node(`s${i}`, stack[i] ?? '',
+            i === stack.length - 1 && (anchor === 'push' || anchor === 'calc') ? 'insert' : 'default')),
+          pointers: [{ label: 'top', index: stack.length ? stack.length - 1 : null }],
         },
-        { 栈: stack.join(' ') || '空', ...operands }, caption,
-      ));
+      },
+      { 栈: stack.join(' ') || '空', ...operands }, caption,
+      );
     };
     push('init', '准备扫描后缀表达式。', 0);
     input.slice(0, 3).forEach((value, i) => {

@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, ScenePointer, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, ScenePointer } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 /** 堆排序：先建大根堆，再反复把堆顶换到末尾并向下调整。 */
 export const heapSort: AlgorithmMeta = {
@@ -77,8 +78,7 @@ export const heapSort: AlgorithmMeta = {
     const vals = (input.length >= 2 ? input : [49, 38, 65, 97, 76, 13, 27]).slice(0, 10).slice();
     const n = vals.length;
     const ids = vals.map((_, i) => `h${i}`);
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     let comparisons = 0;
     let swaps = 0;
     const sortedTail = new Set<number>();
@@ -95,17 +95,12 @@ export const heapSort: AlgorithmMeta = {
         node(ids[i], v, sortedTail.has(i) ? 'sorted' : (hot[i] ?? 'default')),
       );
       const pointers: ScenePointer[] = [{ label: '堆顶', index: heapSize.v > 0 ? 0 : null }];
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          arrayScene(nodes, pointers, n, `堆长度 ${heapSize.v} / ${n}`),
-          { 堆长度: heapSize.v, 已归位: sortedTail.size, 堆顶: heapSize.v > 0 ? vals[0] : '—', ...extra },
-          caption,
-        ),
-      );
-      steps[steps.length - 1].metrics = { comparisons, swaps, writes: swaps * 2 };
+      emit(anchor,
+        phase,
+        arrayScene(nodes, pointers, n, `堆长度 ${heapSize.v} / ${n}`),
+        { 堆长度: heapSize.v, 已归位: sortedTail.size, 堆顶: heapSize.v > 0 ? vals[0] : '—', ...extra },
+        caption,
+      ).metrics = { comparisons, swaps, writes: swaps * 2 };
     };
 
     const siftDown = (start: number, limit: number) => {

@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, EdgeState, NodeState, SceneEdge, TraceStep } from '../../engine/types';
-import { edge, makeStep, node, treeScene } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, EdgeState, NodeState, SceneEdge } from '../../engine/types';
+import { edge, node, treeScene } from '../../engine/scene';
 
 const DEFAULT = [45, 24, 53, 12, 37, 93];
 
@@ -73,8 +74,7 @@ export const bstInsert: AlgorithmMeta = {
     const right: (number | null)[] = keys.map(() => null);
     const inserted: number[] = [];
     let root: number | null = null;
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     let currentKey = keys[0];
     let comparisons = 0;
     const pathState: Record<string, NodeState> = {};
@@ -96,21 +96,17 @@ export const bstInsert: AlgorithmMeta = {
           edges.push({ ...edge(ids[i], to, undefined, pathEdge[`${ids[i]}>${to}`] ?? 'tree'), side: 'right' });
         }
       }
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          treeScene(nodes, edges, `已插入 ${inserted.length} / ${keys.length} 个关键字`),
-          {
-            插入关键字: currentKey,
-            比较次数: comparisons,
-            当前结点: cursor === null ? 'NULL' : keys[cursor],
-            已插入结点: inserted.length,
-            树高: heightOf(root),
-          },
-          caption,
-        ),
+      emit(anchor,
+        phase,
+        treeScene(nodes, edges, `已插入 ${inserted.length} / ${keys.length} 个关键字`),
+        {
+          插入关键字: currentKey,
+          比较次数: comparisons,
+          当前结点: cursor === null ? 'NULL' : keys[cursor],
+          已插入结点: inserted.length,
+          树高: heightOf(root),
+        },
+        caption,
       );
     };
 

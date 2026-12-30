@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, TraceStep } from '../../engine/types';
-import { arrayScene, auxStruct, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState } from '../../engine/types';
+import { arrayScene, auxStruct, node } from '../../engine/scene';
 
 const DEFAULT = [278, 109, 63, 930, 589, 184, 505, 269, 8, 83];
 const POS_NAME = ['个位', '十位', '百位'];
@@ -84,8 +85,7 @@ export const radixSort: AlgorithmMeta = {
     const maxAbs = Math.max(...arr.map((v) => Math.abs(v)));
     let digits = 1;
     while (Math.pow(10, digits) <= maxAbs) digits += 1;
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     let curIdx = -1;
     let curDigit = -1;
     let placed = 0;
@@ -108,31 +108,26 @@ export const radixSort: AlgorithmMeta = {
       const auxNodes = buckets.map((b, d) =>
         node(`b${d}`, `${d}:${b.length ? b.join(' ') : '·'}`, d === curDigit ? 'insert' : 'default', `桶 ${d}`),
       );
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          {
-            ...arrayScene(
-              mainNodes,
-              [],
-              n,
-              round === 0 ? `共 ${digits} 趟：个位 → 十位 → 百位` : `第 ${round} / ${digits} 趟：按${POS_NAME[round - 1]}分配`,
-            ),
-            aux: auxStruct('10 个桶的内容（桶号:元素）', auxNodes),
-          },
-          {
-            趟次: `${round} / ${digits}`,
-            当前元素: curIdx >= 0 ? arr[curIdx] : '—',
-            当前位值: curDigit >= 0 ? curDigit : '—',
-            已分配: `${placed} / ${n}`,
-            已排序: done ? '是' : '否',
-          },
-          caption,
-        ),
-      );
-      steps[steps.length - 1].metrics = { comparisons: 0, swaps: 0, writes: mainWrites + auxiliaryWrites, auxiliaryWrites };
+      emit(anchor,
+        phase,
+        {
+          ...arrayScene(
+            mainNodes,
+            [],
+            n,
+            round === 0 ? `共 ${digits} 趟：个位 → 十位 → 百位` : `第 ${round} / ${digits} 趟：按${POS_NAME[round - 1]}分配`,
+          ),
+          aux: auxStruct('10 个桶的内容（桶号:元素）', auxNodes),
+        },
+        {
+          趟次: `${round} / ${digits}`,
+          当前元素: curIdx >= 0 ? arr[curIdx] : '—',
+          当前位值: curDigit >= 0 ? curDigit : '—',
+          已分配: `${placed} / ${n}`,
+          已排序: done ? '是' : '否',
+        },
+        caption,
+      ).metrics = { comparisons: 0, swaps: 0, writes: mainWrites + auxiliaryWrites, auxiliaryWrites };
     };
 
     push(

@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 /** 数字编码：1=( 2=[ 3=] 4=) 5={ 6=}，方便用整数数组表达括号序列。 */
 const MAP: Record<number, string> = { 1: '(', 2: '[', 3: ']', 4: ')', 5: '{', 6: '}' };
@@ -80,10 +81,9 @@ export const bracketMatch: AlgorithmMeta = {
     { q: '扫描结束后栈为空说明？', options: ['右括号多余', '所有左括号都被闭合，匹配成功', '序列一定是回文', '一定有嵌套'], answer: 1, explain: '栈空意味着没有剩余未配对的左括号。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit: recordFrame } = lesson();
     const valid = input.length >= 2 && input.every((v) => MAP[v] !== undefined);
     const seq = (valid ? input : [1, 2, 3, 4, 5, 6]).slice(0, 8).map((v) => MAP[v]);
-    let k = 0;
 
     const scan = (chars: string[], prefix: string, phase: string, hint: string): boolean => {
       const stack: string[] = [];
@@ -95,36 +95,32 @@ export const bracketMatch: AlgorithmMeta = {
         states: Record<string, NodeState> = {},
         extra: Record<string, string | number> = {},
       ) => {
-        steps.push(
-          makeStep(
-            k++,
-            anchor,
-            phase,
-            {
-              ...arrayScene(
-                chars.map((c, i) => node(ids[i], c, states[ids[i]] ?? 'default')),
-                [{ label: 'i', index: pos }],
-                undefined,
-                `栈：${stack.length ? stack.join(' ') : '空'}　${hint}`,
-              ),
-              aux: {
-                label: '未闭合的左括号',
-                layout: 'stack',
-                nodes: Array.from({ length: chars.length }, (_, index) => node(
-                  `${prefix}-stack-${index}`, stack[index] ?? '',
-                  index === stack.length - 1 ? (anchor === 'push' ? 'insert' : anchor === 'mismatch' ? 'delete' : 'active') : 'default',
-                )),
-                pointers: [{ label: 'top', index: stack.length ? stack.length - 1 : null }],
-              },
+        recordFrame(anchor,
+          phase,
+          {
+            ...arrayScene(
+              chars.map((c, i) => node(ids[i], c, states[ids[i]] ?? 'default')),
+              [{ label: 'i', index: pos }],
+              undefined,
+              `栈：${stack.length ? stack.join(' ') : '空'}　${hint}`,
+            ),
+            aux: {
+              label: '未闭合的左括号',
+              layout: 'stack',
+              nodes: Array.from({ length: chars.length }, (_, index) => node(
+                `${prefix}-stack-${index}`, stack[index] ?? '',
+                index === stack.length - 1 ? (anchor === 'push' ? 'insert' : anchor === 'mismatch' ? 'delete' : 'active') : 'default',
+              )),
+              pointers: [{ label: 'top', index: stack.length ? stack.length - 1 : null }],
             },
-            {
-              扫描位置: pos === null ? '—' : pos,
-              栈深: stack.length,
-              栈内容: stack.join('') || '空',
-              ...extra,
-            },
-            caption,
-          ),
+          },
+          {
+            扫描位置: pos === null ? '—' : pos,
+            栈深: stack.length,
+            栈内容: stack.join('') || '空',
+            ...extra,
+          },
+          caption,
         );
       };
 

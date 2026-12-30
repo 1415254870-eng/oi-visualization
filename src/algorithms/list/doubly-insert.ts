@@ -1,6 +1,7 @@
-import type { AlgorithmMeta, ListLink, NodeState, ScenePointer, TraceStep } from '../../engine/types';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, ListLink, NodeState, ScenePointer } from '../../engine/types';
 import { decodeArrayPositionInput, encodeArrayPositionInput } from '../../engine/input';
-import { listScene, makeStep, node } from '../../engine/scene';
+import { listScene, node } from '../../engine/scene';
 
 /** 链表最多演示 6 个数据结点，保证每一步都能看清指针走向。 */
 const MAXLEN = 6;
@@ -149,7 +150,7 @@ export const doublyInsert: AlgorithmMeta = {
     },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const { values, position: pos } = decodeArrayPositionInput(input.length >= 3 ? input : defaultInput, 'doubly-insert');
     const list = values.slice(0, -1);
     const x = values[values.length - 1];
@@ -170,7 +171,6 @@ export const doublyInsert: AlgorithmMeta = {
     let pIdx = 0;
     let j = 0;
     let sIdx: number | null = null;
-    let k = 0;
 
     const snap = (
       anchor: string,
@@ -188,12 +188,11 @@ export const doublyInsert: AlgorithmMeta = {
         ...Array.from(next, ([from, to]) => ({ from, to, field: 'next' as const })),
         ...Array.from(prior, ([from, to]) => ({ from, to, field: 'prior' as const })),
       ];
-      steps.push(makeStep(
-        k++, anchor, phase,
-        { ...listScene(nodes, pointers, note), listLinks },
-        { i: pos, x, j, p: value[order[pIdx]] },
-        caption,
-      ));
+      emit(anchor, phase,
+      { ...listScene(nodes, pointers, note), listLinks },
+      { i: pos, x, j, p: value[order[pIdx]] },
+      caption,
+      );
     };
 
     snap('init', '初始化', `p 指向头结点，j = 0；准备把 ${x} 插到第 ${pos} 个位置。`, { h: 'active' }, `带头结点双链表，共 ${list.length} 个数据结点`);

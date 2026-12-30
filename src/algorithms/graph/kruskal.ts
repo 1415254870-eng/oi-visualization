@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, EdgeState, NodeState, TraceStep, Scene } from '../../engine/types';
-import { edge, graphScene, makeStep, nodeAt } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, EdgeState, NodeState, Scene } from '../../engine/types';
+import { edge, graphScene, nodeAt } from '../../engine/scene';
 
 /** 与 Prim 共用同一张带权无向图，便于对照两种最小生成树算法。 */
 const VEX = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -107,8 +108,7 @@ export const kruskalMst: AlgorithmMeta = {
     const n = Math.min(Math.max(input[0] || 6, 3), 6);
     const ids = VEX.slice(0, n).map((v) => `v${v}`);
     const wedges = WEDGES.filter(([a, b]) => a < n && b < n).sort((p, q) => p[2] - q[2]);
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     const states: Record<string, NodeState> = {};
     const eStates: Record<string, EdgeState> = {};
     const parent: number[] = Array.from({ length: n }, (_, i) => i);
@@ -147,25 +147,21 @@ export const kruskalMst: AlgorithmMeta = {
       const baseEdges = wedges.map(([a, b, w]) =>
         edge(ids[a], ids[b], String(w), eStates[eKey(a, b)] ?? 'default', false),
       );
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          {
-            ...graphScene(nodes, baseEdges, `已选 ${picked} 条边，累计权值 ${total}`),
-            disjointSet: { groups: groupsOf(), parents: parent.map((p, index) => ({ vertex: VEX[index], parent: VEX[p] })),
-              current: current ? { ...current, roots: [...current.roots] } : undefined },
-          },
-          {
-            当前边: curEdge,
-            权值: curWeight,
-            已选边数: picked,
-            连通分量: groupsOf().map((group) => `{${group.members.join('')}}`).join(' '),
-            累计权值: total,
-          },
-          caption,
-        ),
+      emit(anchor,
+        phase,
+        {
+          ...graphScene(nodes, baseEdges, `已选 ${picked} 条边，累计权值 ${total}`),
+          disjointSet: { groups: groupsOf(), parents: parent.map((p, index) => ({ vertex: VEX[index], parent: VEX[p] })),
+            current: current ? { ...current, roots: [...current.roots] } : undefined },
+        },
+        {
+          当前边: curEdge,
+          权值: curWeight,
+          已选边数: picked,
+          连通分量: groupsOf().map((group) => `{${group.members.join('')}}`).join(' '),
+          累计权值: total,
+        },
+        caption,
       );
     };
 

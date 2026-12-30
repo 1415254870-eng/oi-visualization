@@ -1,5 +1,7 @@
-import type { AlgorithmMeta, NodeState, SceneNode, ScenePointer, TraceStep } from '../../engine/types';
-import { gridScene, makeStep, node } from '../../engine/scene';
+import { packedRows } from './storage';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, SceneNode, ScenePointer } from '../../engine/types';
+import { gridScene, node } from '../../engine/scene';
 
 /** 三对角矩阵：只有主对角线及其上下两条斜带（|i-j| ≤ 1）非零，共 3n-2 个元素。 */
 export const triDiagonal: AlgorithmMeta = {
@@ -85,13 +87,12 @@ export const triDiagonal: AlgorithmMeta = {
     },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const n = Math.min(Math.max(Math.trunc(Number.isFinite(input[0]) ? input[0] : 4), 3), 6);
     const total = 3 * n - 2;
     const B: (number | null)[] = Array.from({ length: total }, () => null);
     const written = new Set<string>();
     let stored = 0;
-    let t = 0;
 
     const push = (
       anchor: string,
@@ -119,38 +120,32 @@ export const triDiagonal: AlgorithmMeta = {
       const auxNodes = B.map((v, x) =>
         node(`b${x}`, v ?? '', states[`b${x}`] ?? (v === null ? 'default' : 'sorted')),
       );
-      steps.push(
-        makeStep(
-          t++,
-          anchor,
-          phase,
-          {
-            ...gridScene(nodes, n, pointers, `三对角矩阵 A（${n}×${n}）· 只有 |i-j| ≤ 1 的位置非零`),
-            aux: { label: `一维数组 B（长度 ${total} = 3n-2）`, nodes: auxNodes, cols: total },
-            layout: 'matrix',
-          },
-          {
-            i: ci === null ? '—' : ci,
-            j: cj === null ? '—' : cj,
-            k: kk === null ? '—' : kk,
-            已存个数: stored,
-            一维长度: total,
-          },
-          caption,
-        ),
+      emit(anchor,
+        phase,
+        {
+          ...gridScene(nodes, n, pointers, `三对角矩阵 A（${n}×${n}）· 只有 |i-j| ≤ 1 的位置非零`),
+          aux: { label: `一维数组 B（长度 ${total} = 3n-2）`, nodes: auxNodes, cols: total },
+          layout: 'matrix',
+        },
+        {
+          i: ci === null ? '—' : ci,
+          j: cj === null ? '—' : cj,
+          k: kk === null ? '—' : kk,
+          已存个数: stored,
+          一维长度: total,
+        },
+        caption,
       );
     };
 
     push('init', '初始化', `n = ${n}，非零元素共 3n-2 = ${total} 个；一维数组 B 预留 ${total} 个单元，按行优先依次填入。`, {}, null, null, null);
 
-    for (let i = 0; i < n; i++) {
-      const lo = Math.max(i - 1, 0);
-      const hi = Math.min(i + 1, n - 1);
+    for (const { i, lo, hi, offset } of packedRows(n, 'band')) {
       push('loopI', '逐行处理', `第 ${i} 行只存 j = ${lo} ~ ${hi} 的 ${hi - lo + 1} 个元素，带外的 0 一律跳过。`, {}, i, null, null);
       for (let j = lo; j <= hi; j++) {
         const v = i * n + j + 1;
         push('loopJ', '取矩阵元素', `A[${i}][${j}] = ${v}，|i-j| = ${Math.abs(i - j)} ≤ 1，落在带上，需要压缩存储。`, { [`a${i}_${j}`]: 'compare' }, i, j, null);
-        const kk = 2 * i + j;
+        const kk = offset + (j - lo);
         push(
           'calc',
           '推导下标',

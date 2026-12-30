@@ -1,6 +1,8 @@
-import type { AlgorithmMeta, CodeLine, NodeState, TraceStep } from '../../engine/types';
+import { shifts } from './storage';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, CodeLine, NodeState } from '../../engine/types';
 import { decodeArrayPositionInput } from '../../engine/input';
-import { arrayScene, cells, makeStep } from '../../engine/scene';
+import { arrayScene, cells } from '../../engine/scene';
 
 const CAP = 8;
 const defaultInput = [20, 60, 30, 10, 40, 50];
@@ -15,7 +17,7 @@ function exampleCode(input: number[]): Record<string, CodeLine[]> {
       { text: '  if (pos < 1 || pos > length) return false;', anchor: 'check' },
       { text: '  value = L[pos - 1];' },
       { text: '  for (int j = pos - 1; j < length - 1; j++)', anchor: 'loopHead' },
-      { text: '    L[j] = L[j + 1];', anchor: 'shift' },
+      { text: '    L[to] = L[from];', anchor: 'shift' },
       { text: '  length--;', anchor: 'len' },
       { text: '  return true;', anchor: 'done' },
       { text: '}' },
@@ -77,14 +79,13 @@ export const sequenceDelete: AlgorithmMeta = {
     { q: '删除后为什么不必把最后一个格子清零？', options: ['内存自动清零', '因为 length 减一后它已不在有效范围', '编译器会优化', '其实必须清零'], answer: 1, explain: '顺序表的有效范围由 length 界定，尾部残留值不会被访问。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const { values: initial, position } = decodeArrayPositionInput(input.length ? input : defaultInput);
     const index = position - 1;
     const L: (number | null)[] = Array.from({ length: CAP }, () => null);
     initial.forEach((v, i) => { L[i] = v; });
     let len = initial.length;
     const removed = initial[index];
-    let k = 0;
 
     const push = (
       anchor: string,
@@ -94,16 +95,16 @@ export const sequenceDelete: AlgorithmMeta = {
       labels: Record<number, string> = {},
       extra: Record<string, string | number> = {},
     ) => {
-      steps.push(makeStep(
-        k++, anchor, phase,
-        arrayScene(cells(L, CAP, states, labels), [], CAP, `容量 ${CAP} · 表长 ${len}`),
-        { 位序: position, 下标: index, 表长: len, 被删值: removed, ...extra },
-        caption,
-      ));
+      emit(anchor, phase,
+      arrayScene(cells(L, CAP, states, labels), [], CAP, `容量 ${CAP} · 表长 ${len}`),
+      { 位序: position, 下标: index, 表长: len, 被删值: removed, ...extra },
+      caption,
+      );
     };
 
     push('check', '合法性检查', `位序 ${position} 在 [1, ${len}] 内，取出 L[${index}] = ${removed}。`, { [index]: 'delete' }, { [index]: 'pos' });
-    for (let j = index; j < len - 1; j++) {
+    for (const { from, to } of shifts(len, index, 'delete')) {
+      const j = to;
       push('loopHead', '元素前移', `准备用 L[${j + 1}] = ${L[j + 1]} 填补 L[${j}]。`, { [j + 1]: 'active' }, { [j]: 'j' }, { j });
       L[j] = L[j + 1];
       push('shift', '元素前移', `执行 L[${j}] = L[${j + 1}]，元素前移一格。`, { [j]: 'insert' }, { [j]: 'j' }, { j });

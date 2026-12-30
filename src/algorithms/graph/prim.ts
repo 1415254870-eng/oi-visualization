@@ -1,5 +1,7 @@
-import type { AlgorithmMeta, EdgeState, NodeState, TraceStep } from '../../engine/types';
-import { edge, graphScene, makeStep, nodeAt } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import { nearest } from './frontier';
+import type { AlgorithmMeta, EdgeState, NodeState } from '../../engine/types';
+import { edge, graphScene, nodeAt } from '../../engine/scene';
 
 /** 固定带权无向图（教材经典算例）：A-B6、A-C1、A-D5、B-C5、B-E3、C-D5、C-E6、C-F4、D-F2、E-F6 */
 const VEX = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -104,8 +106,7 @@ export const primMst: AlgorithmMeta = {
     const n = Math.min(Math.max(input[0] || 6, 3), 6);
     const ids = VEX.slice(0, n).map((v) => `v${v}`);
     const wedges = WEDGES.filter(([a, b]) => a < n && b < n);
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     const selected: boolean[] = Array(n).fill(false);
     const states: Record<string, NodeState> = {};
     const eStates: Record<string, EdgeState> = {};
@@ -136,29 +137,25 @@ export const primMst: AlgorithmMeta = {
         edge(ids[a], ids[b], String(w), eStates[eKey(a, b)] ?? 'default', false),
       );
       const cur = lc();
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          {
-            ...graphScene(nodes, edges, `已选集合 U = {${setOf()}}，累计权值 ${total}`),
-            primTable: VEX.slice(0, n).map((vertex, index) => ({ vertex,
-              lowcost: selected[index] ? 0 : Number.isFinite(cur[index]) ? cur[index] : null,
-              candidate: candidate(index, cur[index]), selected: selected[index],
-              changed: anchor === 'update' && !selected[index] && (cur[index] !== beforeCosts[index] || candidate(index, cur[index]) !== beforeCandidates[index]),
-            })),
-          },
-          {
-            lowcost: VEX.slice(0, n)
-              .map((v, i) => `${v}:${selected[i] ? 0 : cur[i] === Infinity ? '∞' : cur[i]}`)
-              .join(' '),
-            已选集合: setOf(),
-            本轮权值: roundCost,
-            累计权值: total,
-          },
-          caption,
-        ),
+      emit(anchor,
+        phase,
+        {
+          ...graphScene(nodes, edges, `已选集合 U = {${setOf()}}，累计权值 ${total}`),
+          primTable: VEX.slice(0, n).map((vertex, index) => ({ vertex,
+            lowcost: selected[index] ? 0 : Number.isFinite(cur[index]) ? cur[index] : null,
+            candidate: candidate(index, cur[index]), selected: selected[index],
+            changed: anchor === 'update' && !selected[index] && (cur[index] !== beforeCosts[index] || candidate(index, cur[index]) !== beforeCandidates[index]),
+          })),
+        },
+        {
+          lowcost: VEX.slice(0, n)
+            .map((v, i) => `${v}:${selected[i] ? 0 : cur[i] === Infinity ? '∞' : cur[i]}`)
+            .join(' '),
+          已选集合: setOf(),
+          本轮权值: roundCost,
+          累计权值: total,
+        },
+        caption,
       );
     };
 
@@ -175,14 +172,7 @@ export const primMst: AlgorithmMeta = {
       const desc = crossing.map(([a, b, w]) => `(${VEX[a]},${VEX[b]})${w}`).join('、');
       push('scan', '扫描候选边', `横跨 U 与 V-U 的候选边：${desc}，取其中权值最小者。`, '—');
 
-      let v = -1;
-      let best = Infinity;
-      for (let i = 0; i < n; i++) {
-        if (!selected[i] && cur[i] < best) {
-          best = cur[i];
-          v = i;
-        }
-      }
+      const { v, best } = nearest(cur, selected);
       const from = wedges.find(([a, b, w]) => ((selected[a] && b === v) || (selected[b] && a === v)) && w === best);
       const u = from ? (from[0] === v ? from[1] : from[0]) : 0;
       eStates[eKey(u, v)] = 'tree';

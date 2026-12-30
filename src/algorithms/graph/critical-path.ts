@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, EdgeState, TraceStep } from '../../engine/types';
-import { edge, graphScene, makeStep, nodeAt } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, EdgeState } from '../../engine/types';
+import { edge, graphScene, nodeAt } from '../../engine/scene';
 
 /** 固定 6 顶点 AOE 网：a1 v0→v1 3、a2 v0→v2 2、a3 v1→v3 2、a4 v1→v4 3、a5 v2→v3 4、a6 v2→v5 3、a7 v3→v4 2、a8 v3→v5 3、a9 v4→v5 1 */
 const VEX = ['v0', 'v1', 'v2', 'v3', 'v4', 'v5'];
@@ -100,8 +101,7 @@ export const criticalPath: AlgorithmMeta = {
     const n = Math.min(Math.max(input[0] || N, 4), N);
     const ids = VEX.slice(0, n).map((v) => `v${v}`);
     const aedges = AEDGES.filter(([a, b]) => a < n && b < n);
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     const ve: number[] = Array(n).fill(0);
     const vl: number[] = Array(n).fill(INF);
     const veDone: boolean[] = Array(n).fill(false);
@@ -126,25 +126,21 @@ export const criticalPath: AlgorithmMeta = {
         const st: EdgeState = eStates[`${a}>${b}`] ?? 'default';
         return edge(ids[a], ids[b], String(w), st, true);
       });
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          graphScene(
-            nodes,
-            edges,
-            `ve / vl 已求出 ${veDone.filter(Boolean).length} / ${vlDone.filter(Boolean).length} 个事件　关键活动 ${critCount} 条`,
-          ),
-          {
-            最早ve: VEX.slice(0, n).map((v, i) => `${v}:${veDone[i] ? ve[i] : '-'}`).join(' '),
-            最迟vl: VEX.slice(0, n).map((v, i) => `${v}:${vlDone[i] ? show(vl[i]) : '-'}`).join(' '),
-            当前事件: cur >= 0 ? VEX[cur] : '—',
-            活动判断: actText,
-            关键活动数: critCount,
-          },
-          caption,
+      emit(anchor,
+        phase,
+        graphScene(
+          nodes,
+          edges,
+          `ve / vl 已求出 ${veDone.filter(Boolean).length} / ${vlDone.filter(Boolean).length} 个事件　关键活动 ${critCount} 条`,
         ),
+        {
+          最早ve: VEX.slice(0, n).map((v, i) => `${v}:${veDone[i] ? ve[i] : '-'}`).join(' '),
+          最迟vl: VEX.slice(0, n).map((v, i) => `${v}:${vlDone[i] ? show(vl[i]) : '-'}`).join(' '),
+          当前事件: cur >= 0 ? VEX[cur] : '—',
+          活动判断: actText,
+          关键活动数: critCount,
+        },
+        caption,
       );
     };
 

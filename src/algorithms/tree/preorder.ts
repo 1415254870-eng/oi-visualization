@@ -1,6 +1,8 @@
+import { walk } from './traversal';
+import { lesson } from '../../engine/lesson';
 import { levelTree, TREE_LEVEL_INPUT } from '../../engine/structure-input';
-import type { AlgorithmMeta, NodeState, SceneEdge, TraceStep } from '../../engine/types';
-import { edge, makeStep, node, treeScene } from '../../engine/scene';
+import type { AlgorithmMeta, NodeState, SceneEdge } from '../../engine/types';
+import { edge, node, treeScene } from '../../engine/scene';
 
 /** 先序遍历：按层序输入建树，再递归遍历。 */
 export const preorderTree: AlgorithmMeta = {
@@ -64,8 +66,7 @@ export const preorderTree: AlgorithmMeta = {
       if (left[i] >= 0) baseEdges.push({ ...edge(ids[i], ids[left[i]]), side: 'left' });
       if (right[i] >= 0) baseEdges.push({ ...edge(ids[i], ids[right[i]]), side: 'right' });
     }
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     const states: Record<string, NodeState> = {};
     const edgeStates: Record<string, 'tree' | 'active'> = {};
     const seq: (number | string)[] = [];
@@ -79,61 +80,51 @@ export const preorderTree: AlgorithmMeta = {
         ...e,
         state: edgeStates[`${e.from}>${e.to}`] ?? ('default' as const),
       }));
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          {
-            ...treeScene(nodes, edges, `先序序列：${seq.join(' ') || '空'}`),
-            subtrees: current === undefined ? undefined : { root: ids[current], active },
-            aux: { label: '先序遍历调用栈', layout: 'call-stack', capacity: height,
-              nodes: stack.map((index, at) => node(ids[index], callStack[at], at === stack.length - 1 ? 'active' : 'default')),
-              pointers: [{ label: 'top', index: stack.length ? stack.length - 1 : null }] },
-            output: { label: '先序访问序列', values: seq.map(String) },
-          },
-          { 当前结点: callStack.at(-1) ?? '—', 递归深度: stack.length, 已访问: Object.values(states).filter((s) => s === 'sorted').length },
-          caption,
-          callStack.length ? callStack : undefined,
-        ),
+      emit(anchor,
+        phase,
+        {
+          ...treeScene(nodes, edges, `先序序列：${seq.join(' ') || '空'}`),
+          subtrees: current === undefined ? undefined : { root: ids[current], active },
+          aux: { label: '先序遍历调用栈', layout: 'call-stack', capacity: height,
+            nodes: stack.map((index, at) => node(ids[index], callStack[at], at === stack.length - 1 ? 'active' : 'default')),
+            pointers: [{ label: 'top', index: stack.length ? stack.length - 1 : null }] },
+          output: { label: '先序访问序列', values: seq.map(String) },
+        },
+        { 当前结点: callStack.at(-1) ?? '—', 递归深度: stack.length, 已访问: Object.values(states).filter((s) => s === 'sorted').length },
+        caption,
+        callStack.length ? callStack : undefined,
       );
     };
 
     push('build', '建树', `按层序把 ${n} 个结点连接成二叉树，根为 ${vals[0]}。`, []);
 
-    const dfs = (i: number, stack: number[]): void => {
-      if (i >= n) {
-        push('guard', '递归出口', '当前子树为空，直接返回上一层。', stack);
-        return;
-      }
-      stack.push(i);
-      states[ids[i]] = 'sorted';
-      seq.push(vals[i]);
-      push('visit', '访问根结点', `进入结点 ${vals[i]}，先访问根，把它记入遍历序列。`, stack);
-
-      if (left[i] >= 0) {
-        edgeStates[`${ids[i]}>${ids[left[i]]}`] = 'active';
-        push('left', '递归左子树', `${vals[i]} 的左孩子是 ${vals[left[i]]}，压栈并进入。`, stack);
-        edgeStates[`${ids[i]}>${ids[left[i]]}`] = 'tree';
-        dfs(left[i], stack);
+    walk('preorder', left, right, (action, i, stack) => {
+      if (action === 'enter') {
+        states[ids[i]] = 'active';
+      } else if (action === 'visit') {
+        states[ids[i]] = 'sorted';
+        seq.push(vals[i]);
+        push('visit', '访问根结点', `进入结点 ${vals[i]}，先访问根，把它记入遍历序列。`, stack);
+      } else if (action === 'left') {
+        if (left[i] >= 0) {
+          edgeStates[`${ids[i]}>${ids[left[i]]}`] = 'active';
+          push('left', '递归左子树', `${vals[i]} 的左孩子是 ${vals[left[i]]}，压栈并进入。`, stack);
+          edgeStates[`${ids[i]}>${ids[left[i]]}`] = 'tree';
+        } else {
+          push('left', '左子树为空', `${vals[i]} 没有左孩子，跳过对左子树的递归。`, stack);
+        }
+      } else if (action === 'right') {
+        if (right[i] >= 0) {
+          edgeStates[`${ids[i]}>${ids[right[i]]}`] = 'active';
+          push('right', '递归右子树', `${vals[i]} 的右孩子是 ${vals[right[i]]}，压栈并进入。`, stack);
+          edgeStates[`${ids[i]}>${ids[right[i]]}`] = 'tree';
+        } else {
+          push('right', '右子树为空', `${vals[i]} 没有右孩子，跳过对右子树的递归。`, stack);
+        }
       } else {
-        push('left', '左子树为空', `${vals[i]} 没有左孩子，跳过对左子树的递归。`, stack);
+        push('ret', '回溯', `${vals[i]} 的左右子树都处理完，本次调用出栈，返回上一层。`, stack);
       }
-
-      if (right[i] >= 0) {
-        edgeStates[`${ids[i]}>${ids[right[i]]}`] = 'active';
-        push('right', '递归右子树', `${vals[i]} 的右孩子是 ${vals[right[i]]}，压栈并进入。`, stack);
-        edgeStates[`${ids[i]}>${ids[right[i]]}`] = 'tree';
-        dfs(right[i], stack);
-      } else {
-        push('right', '右子树为空', `${vals[i]} 没有右孩子，跳过对右子树的递归。`, stack);
-      }
-
-      stack.pop();
-      push('ret', '回溯', `${vals[i]} 的左右子树都处理完，本次调用出栈，返回上一层。`, stack);
-    };
-
-    dfs(0, []);
+    });
     return steps;
   },
 };

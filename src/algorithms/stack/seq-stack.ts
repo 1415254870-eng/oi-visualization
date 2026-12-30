@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, ScenePointer, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, ScenePointer } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 const CAP = 6;
 /** 为了演示「栈满上溢」，入栈阶段结束前用这几个补充元素把栈填满。 */
@@ -81,12 +82,11 @@ export const seqStack: AlgorithmMeta = {
     { q: '栈满后继续入栈会发生什么？', options: ['自动扩容', '覆盖栈底元素', '上溢，操作失败', '下溢，操作失败'], answer: 2, explain: '顺序栈容量固定，top 已达 MAXSIZE-1 时再入栈即上溢。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const ok = input.length >= 3 && input.slice(0, 3).every((v) => Number.isFinite(v));
     const vals = (ok ? input : [3, 8, 5]).slice(0, 3);
     const data: (number | null)[] = Array.from({ length: CAP }, () => null);
     let top = -1;
-    let k = 0;
 
     const push = (
       anchor: string,
@@ -98,23 +98,19 @@ export const seqStack: AlgorithmMeta = {
       const pointers: ScenePointer[] = [
         { label: top < 0 ? 'top=-1' : 'top', index: top < 0 ? null : top },
       ];
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          {
-            ...arrayScene(
-              Array.from({ length: CAP }, (_, i) => node(`s${i}`, data[i] ?? '', states[i] ?? 'default')),
-              pointers,
-              CAP,
-              `top = ${top} · 栈长 ${top + 1} / 容量 ${CAP}`,
-            ),
-            layout: 'stack',
-          },
-          { 栈顶: top, 栈长: top + 1, 容量: CAP, ...extra },
-          caption,
-        ),
+      emit(anchor,
+        phase,
+        {
+          ...arrayScene(
+            Array.from({ length: CAP }, (_, i) => node(`s${i}`, data[i] ?? '', states[i] ?? 'default')),
+            pointers,
+            CAP,
+            `top = ${top} · 栈长 ${top + 1} / 容量 ${CAP}`,
+          ),
+          layout: 'stack',
+        },
+        { 栈顶: top, 栈长: top + 1, 容量: CAP, ...extra },
+        caption,
       );
     };
 

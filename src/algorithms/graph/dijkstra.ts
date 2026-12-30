@@ -1,5 +1,7 @@
-import type { AlgorithmMeta, EdgeState, NodeState, TraceStep } from '../../engine/types';
-import { edge, graphScene, makeStep, nodeAt } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import { nearest, outgoing } from './frontier';
+import type { AlgorithmMeta, EdgeState, NodeState } from '../../engine/types';
+import { edge, graphScene, nodeAt } from '../../engine/scene';
 import { customGraphInput, decodeCustomGraph } from '../../engine/structure-input';
 
 /** 固定有向带权图（权值全部非负）：A→B2、A→C5、B→C2、B→D6、C→D2、C→E7、D→E1、D→F4、E→F3 */
@@ -115,8 +117,8 @@ export const dijkstraShortest: AlgorithmMeta = {
     const vertices = custom?.labels ?? PRESET_VERTICES.slice(0, n);
     const ids = vertices.map((v) => `v${v}`);
     const dedges = custom?.edges ?? DEDGES.filter(([a, b]) => a < n && b < n && (input[1] !== 1 || b !== n - 1));
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
+    const g = outgoing(n, dedges);
     const dist: number[] = Array(n).fill(Infinity);
     const settled: boolean[] = Array(n).fill(false);
     const pred: number[] = Array(n).fill(-1);
@@ -132,36 +134,32 @@ export const dijkstraShortest: AlgorithmMeta = {
         const st: EdgeState = pred[b] === a ? 'tree' : examined.has(key) ? 'reject' : 'default';
         return edge(ids[a], ids[b], String(wt), st, true);
       });
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          {
-            ...graphScene(nodes, edges, `已确定 ${settled.filter(Boolean).length} / ${n} 个顶点`),
-            shortestPath: {
-              source: ids[source], complete: anchor === 'done',
-              rows: vertices.map((vertex, index) => {
-                const path: string[] = [];
-                if (Number.isFinite(dist[index])) {
-                  for (let at = index; at !== -1; at = pred[at]) path.unshift(ids[at]);
-                }
-                return { id: ids[index], vertex, distance: Number.isFinite(dist[index]) ? dist[index] : null,
-                  predecessor: pred[index] < 0 ? null : vertices[pred[index]], settled: settled[index], changed: index === changed, path };
-              }),
-            },
+      emit(anchor,
+        phase,
+        {
+          ...graphScene(nodes, edges, `已确定 ${settled.filter(Boolean).length} / ${n} 个顶点`),
+          shortestPath: {
+            source: ids[source], complete: anchor === 'done',
+            rows: vertices.map((vertex, index) => {
+              const path: string[] = [];
+              if (Number.isFinite(dist[index])) {
+                for (let at = index; at !== -1; at = pred[at]) path.unshift(ids[at]);
+              }
+              return { id: ids[index], vertex, distance: Number.isFinite(dist[index]) ? dist[index] : null,
+                predecessor: pred[index] < 0 ? null : vertices[pred[index]], settled: settled[index], changed: index === changed, path };
+            }),
           },
-          {
-            dist: vertices
-              .map((v, i) => `${v}:${dist[i] === Infinity ? '∞' : dist[i]}`)
-              .join(' '),
-            已确定S: vertices.filter((_, i) => settled[i]).join('') || '空',
-            前驱: vertices.map((v, i) => `${v}:${pred[i] < 0 ? '—' : vertices[pred[i]]}`).join(' '),
-            本轮顶点: u >= 0 ? vertices[u] : '—',
-            边权: w,
-          },
-          caption,
-        ),
+        },
+        {
+          dist: vertices
+            .map((v, i) => `${v}:${dist[i] === Infinity ? '∞' : dist[i]}`)
+            .join(' '),
+          已确定S: vertices.filter((_, i) => settled[i]).join('') || '空',
+          前驱: vertices.map((v, i) => `${v}:${pred[i] < 0 ? '—' : vertices[pred[i]]}`).join(' '),
+          本轮顶点: u >= 0 ? vertices[u] : '—',
+          边权: w,
+        },
+        caption,
       );
     };
 
@@ -170,14 +168,7 @@ export const dijkstraShortest: AlgorithmMeta = {
     push('init', '初始化', `dist[${vertices[source]}] = 0，其余为 ∞；集合 S 为空，准备逐轮确定最短路径。`, source, '—', source);
 
     for (let round = 0; round < n; round++) {
-      let u = -1;
-      let best = Infinity;
-      for (let i = 0; i < n; i++) {
-        if (!settled[i] && dist[i] < best) {
-          best = dist[i];
-          u = i;
-        }
-      }
+      const { v: u, best } = nearest(dist, settled);
       if (u === -1) {
         push('unreachable', '剩余顶点不可达', `未确定顶点的距离均为 ∞，从 ${vertices[source]} 无法到达它们，结束选点。`, -1, '—');
         break;
@@ -186,15 +177,15 @@ export const dijkstraShortest: AlgorithmMeta = {
       states[ids[u]] = 'found';
       push('pick', '选出最小 dist', `未确定顶点中 dist 最小的是 ${vertices[u]} = ${best}，并入集合 S。`, u, '—');
 
-      for (const [a, b, w] of dedges) {
-        if (a !== u || settled[b]) continue;
+      for (const [a, b, w] of g[u]) {
+        if (settled[b]) continue;
         examined.add(`${a}>${b}`);
         const cand = dist[u] + w;
         if (cand < dist[b]) {
           const before = Number.isFinite(dist[b]) ? String(dist[b]) : '∞';
           dist[b] = cand;
           pred[b] = a;
-          if (!settled[b]) states[ids[b]] = 'active';
+          states[ids[b]] = 'active';
           push('update', '松弛成功', `经 ${vertices[u]} 到 ${vertices[b]}：${dist[u]} + ${w} = ${cand} < ${before}，更新 dist[${vertices[b]}]，前驱改为 ${vertices[u]}。`, u, w, b);
         } else {
           push('relax', '松弛失败', `经 ${vertices[u]} 到 ${vertices[b]}：${dist[u]} + ${w} = ${cand} 并不更小，dist[${vertices[b]}] 保持 ${dist[b]}。`, u, w);

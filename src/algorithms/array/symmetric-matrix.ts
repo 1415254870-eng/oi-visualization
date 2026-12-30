@@ -1,5 +1,7 @@
-import type { AlgorithmMeta, NodeState, SceneNode, ScenePointer, TraceStep } from '../../engine/types';
-import { gridScene, makeStep, node } from '../../engine/scene';
+import { packedRows } from './storage';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, SceneNode, ScenePointer } from '../../engine/types';
+import { gridScene, node } from '../../engine/scene';
 
 /** 对称矩阵：A[i][j] == A[j][i]，只需存下三角（含对角线）。 */
 export const symmetricMatrix: AlgorithmMeta = {
@@ -68,13 +70,12 @@ export const symmetricMatrix: AlgorithmMeta = {
     { q: '访问上三角元素 A[1][3] 时应该？', options: ['直接存进 B[1×3+3]', '按 k = 3×4/2 + 1 访问 B', '不存在该元素', '重新分配空间'], answer: 1, explain: '利用对称性转为下三角 A[3][1]，k = 3×4/2 + 1 = 7。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const n = Math.min(Math.max(Math.trunc(input[0] || 4), 3), 6);
     const total = (n * (n + 1)) / 2;
     const val = (i: number, j: number): number => (i <= j ? i * n + j : j * n + i) + 1;
     const B: (number | null)[] = Array.from({ length: total }, () => null);
     let stored = 0;
-    let t = 0;
 
     const push = (
       anchor: string,
@@ -96,33 +97,29 @@ export const symmetricMatrix: AlgorithmMeta = {
       const auxNodes = B.map((v, x) =>
         node(`b${x}`, v ?? '', states[`b${x}`] ?? (v === null ? 'default' : 'sorted')),
       );
-      steps.push(
-        makeStep(
-          t++,
-          anchor,
-          phase,
-          {
-            ...gridScene(nodes, n, pointers, `对称矩阵 A（${n}×${n}）· 只存下三角，共 ${total} 个元素`),
-            aux: { label: `一维数组 B（长度 ${total}）`, nodes: auxNodes, cols: total },
-            layout: 'matrix',
-          },
-          {
-            i: ci === null ? '—' : ci,
-            j: cj === null ? '—' : cj,
-            k: stored,
-            已存个数: stored,
-            一维长度: total,
-          },
-          caption,
-        ),
+      emit(anchor,
+        phase,
+        {
+          ...gridScene(nodes, n, pointers, `对称矩阵 A（${n}×${n}）· 只存下三角，共 ${total} 个元素`),
+          aux: { label: `一维数组 B（长度 ${total}）`, nodes: auxNodes, cols: total },
+          layout: 'matrix',
+        },
+        {
+          i: ci === null ? '—' : ci,
+          j: cj === null ? '—' : cj,
+          k: stored,
+          已存个数: stored,
+          一维长度: total,
+        },
+        caption,
       );
     };
 
     push('init', '初始化', `n = ${n}，下三角共 ${total} 个元素；一维数组 B 预留 ${total} 个单元，按行优先依次填入。`);
-    for (let i = 0; i < n; i++) {
+    for (const { i, lo, hi, offset } of packedRows(n, 'lower')) {
       push('loopI', '逐行压缩', `处理第 ${i} 行：只需存 j = 0..${i} 共 ${i + 1} 个元素，上三角由对称性得到。`, {}, i, null);
-      for (let j = 0; j <= i; j++) {
-        const kk = (i * (i + 1)) / 2 + j;
+      for (let j = lo; j <= hi; j++) {
+        const kk = offset + (j - lo);
         const v = val(i, j);
         push('loopJ', '逐行压缩', `取第 ${i} 行第 ${j} 列的元素 A[${i}][${j}] = ${v}。`, {}, i, j);
         push('calc', '计算下标', `k = i(i+1)/2 + j = ${i}×${i + 1}/2 + ${j} = ${kk}，前 ${i} 行共 ${(i * (i + 1)) / 2} 个元素。`, {}, i, j);

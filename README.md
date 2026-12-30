@@ -6,6 +6,12 @@
 
 演示支持播放、暂停、前进、回退、跳转、调速和输入数据；步骤说明和状态同步。新增专题提供伪代码，原有部分演示提供 C++ / Python 代码。
 
+## 项目来源与开发说明
+
+本作业沿用了 [DS·Visual](https://github.com/Dxdnsxsty/DSVisualization) 的网站前端、回放引擎和部分基础算法演示，保留了原项目的 [MIT 许可及版权声明](LICENSE)。
+
+我在与 AI 讨论和协作的过程中开发了新增专题的算法实现与可视化，并对沿用的演示进行了重构。具体改动包括统一记录动画步骤、用显式栈实现二叉树三种深度优先遍历，以及按起点整理有向边。部分基础算法仍沿用上游的计算逻辑和讲解内容。
+
 ## 读图练习
 
 - [最长公共子序列](https://1415254870-eng.github.io/oi-visualization/#/algo/dp/lcs-numbers)、[矩阵链乘法](https://1415254870-eng.github.io/oi-visualization/#/algo/dp/matrix-chain)、[最优二叉搜索树](https://1415254870-eng.github.io/oi-visualization/#/algo/dp/optimal-bst)和[流水线调度](https://1415254870-eng.github.io/oi-visualization/#/algo/dp/assembly-line)中，橙色表示读取的子问题，蓝色表示当前结果。圆点表示尚未计算，空白格表示无效区间。

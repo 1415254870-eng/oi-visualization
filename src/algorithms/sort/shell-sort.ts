@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, ScenePointer, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, ScenePointer } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 /** 增量取 d = n/2、n/4 … 1，逐趟把序列切成 d 组做插入排序。 */
 export const shellSort: AlgorithmMeta = {
@@ -93,7 +94,7 @@ export const shellSort: AlgorithmMeta = {
     },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const raw = input.length >= 2 ? input : [49, 38, 65, 97, 76, 13, 27, 49];
     const vals = raw.slice(0, 12).map((v) => (Number.isFinite(v) ? Math.trunc(v) : 0));
     const n = vals.length;
@@ -103,7 +104,6 @@ export const shellSort: AlgorithmMeta = {
 
     let comparisons = 0;
     let writes = 0;
-    let k = 0;
 
     const push = (
       anchor: string,
@@ -126,13 +126,11 @@ export const shellSort: AlgorithmMeta = {
         { label: 'i', index: i >= 0 && i < n ? i : null },
         { label: 'j', index: j >= 0 && j < n ? j : null },
       ];
-      steps.push(makeStep(
-        k++, anchor, phase,
-        arrayScene(nodes, pointers, n, `增量 d = ${d} · 下标相差 ${d} 的元素同色，属于同一组`),
-        { 增量: d, i, j, temp: temp === null ? '—' : temp, 比较次数: comparisons },
-        caption,
-      ));
-      steps[steps.length - 1].metrics = { comparisons, swaps: 0, writes };
+      emit(anchor, phase,
+      arrayScene(nodes, pointers, n, `增量 d = ${d} · 下标相差 ${d} 的元素同色，属于同一组`),
+      { 增量: d, i, j, temp: temp === null ? '—' : temp, 比较次数: comparisons },
+      caption,
+      ).metrics = { comparisons, swaps: 0, writes };
     };
 
     push('init', '初始化', `共 ${n} 个元素，增量序列为 ${gaps.join(' → ')}；d > 1 时组内插入，d = 1 时退化为直接插入排序。`, {}, -1, -1, gaps[0], null);

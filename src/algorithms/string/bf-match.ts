@@ -1,6 +1,7 @@
-import type { AlgorithmMeta, NodeState, TraceStep } from '../../engine/types';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState } from '../../engine/types';
 import { decodeMatchInput, STRING_MATCH_INPUT as SPEC, validateInput } from '../../engine/input';
-import { makeStep, node, stringMatchScene } from '../../engine/scene';
+import { node, stringMatchScene } from '../../engine/scene';
 
 /** 输入约定：第 1 个数是模式串长度 m，接着是主串字符，最后 m 个数是模式串；1–26 映射为 a–z。 */
 const FALLBACK = [5, 1, 2, 1, 2, 3, 1, 2, 3, 1, 3, 2, 1, 2, 1, 2, 3, 1, 3];
@@ -75,7 +76,7 @@ export const bfMatch: AlgorithmMeta = {
     { q: '循环结束时判断匹配成功的条件是？', options: ['i >= n', 'j >= m', 'i == j', 'j == 0'], answer: 1, explain: 'j 走完模式串说明整串都比对成功。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     // 与 UI 校验共用同一条规则：不存在「校验通过但生成器回退默认串」的缝隙
     const src = validateInput(SPEC, input) ? FALLBACK : input;
     const [main, pattern] = decodeMatchInput(src);
@@ -86,20 +87,15 @@ export const bfMatch: AlgorithmMeta = {
     let i = 0;
     let j = 0;
     let compares = 0;
-    let k = 0;
 
     const push = (anchor: string, phase: string, caption: string, states: Record<string, NodeState> = {}) => {
       const mainNodes = S.map((c, x) => node(`s${x}`, c, states[`s${x}`] ?? 'default'));
       const patternNodes = T.map((c, x) => node(`t${x}`, c, states[`t${x}`] ?? 'default'));
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          stringMatchScene(mainNodes, patternNodes, i - j, i, j, `主串 ${main} · 模式串 ${pattern}`),
-          { i, j, 比较次数: compares, 主串长: n, 模式长: m },
-          caption,
-        ),
+      emit(anchor,
+        phase,
+        stringMatchScene(mainNodes, patternNodes, i - j, i, j, `主串 ${main} · 模式串 ${pattern}`),
+        { i, j, 比较次数: compares, 主串长: n, 模式长: m },
+        caption,
       );
     };
 

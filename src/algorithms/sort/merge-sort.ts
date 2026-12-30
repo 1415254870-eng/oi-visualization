@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, TraceStep } from '../../engine/types';
-import { arrayScene, auxStruct, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState } from '../../engine/types';
+import { arrayScene, auxStruct, node } from '../../engine/scene';
 
 export const mergeSort: AlgorithmMeta = {
   slug: 'sort/merge-sort',
@@ -96,8 +97,7 @@ export const mergeSort: AlgorithmMeta = {
     const ids = arr.map((_, i) => `p${i}`);
     const auxIds = arr.map((_, i) => `a${i}`);
     const auxVal: (number | null)[] = Array(n).fill(null);
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     let comparisons = 0;
     let mainWrites = 0;
     let auxiliaryWrites = 0;
@@ -118,27 +118,22 @@ export const mergeSort: AlgorithmMeta = {
         node(id, auxVal[i] === null ? '' : String(auxVal[i]), auxVal[i] === null ? 'default' : 'insert'),
       );
       const written = auxVal.filter((v) => v !== null).length;
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          {
-            ...arrayScene(mainNodes, [], n, `当前区间 [${info.l}, ${info.r}]`),
-            aux: auxStruct('辅助数组', auxNodes),
-          },
-          {
-            当前区间: `[${info.l}, ${info.r}]`,
-            左段: info.mid >= 0 ? `[${info.l}, ${info.mid}]` : '—',
-            右段: info.mid >= 0 ? `[${info.mid + 1}, ${info.r}]` : '—',
-            递归深度: stack.length,
-            辅助数组已写: `${written} / ${n}`,
-          },
-          caption,
-          stack.length ? [...stack] : undefined,
-        ),
-      );
-      steps[steps.length - 1].metrics = { comparisons, swaps: 0, writes: mainWrites + auxiliaryWrites, auxiliaryWrites };
+      emit(anchor,
+        phase,
+        {
+          ...arrayScene(mainNodes, [], n, `当前区间 [${info.l}, ${info.r}]`),
+          aux: auxStruct('辅助数组', auxNodes),
+        },
+        {
+          当前区间: `[${info.l}, ${info.r}]`,
+          左段: info.mid >= 0 ? `[${info.l}, ${info.mid}]` : '—',
+          右段: info.mid >= 0 ? `[${info.mid + 1}, ${info.r}]` : '—',
+          递归深度: stack.length,
+          辅助数组已写: `${written} / ${n}`,
+        },
+        caption,
+        stack.length ? [...stack] : undefined,
+      ).metrics = { comparisons, swaps: 0, writes: mainWrites + auxiliaryWrites, auxiliaryWrites };
     };
 
     const ms = (l: number, r: number, stack: string[]): void => {

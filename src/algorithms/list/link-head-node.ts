@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, CodeLine, ListLink, ScenePointer, TraceStep } from '../../engine/types';
-import { listScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, CodeLine, ListLink, ScenePointer } from '../../engine/types';
+import { listScene, node } from '../../engine/scene';
 
 const DEFAULT = [10, 20, 30, 40];
 const SENTINEL = 'sentinel';
@@ -101,7 +102,7 @@ function createListDemo(slug: string, atTail: boolean, sentinel: boolean): Algor
     ],
     generate: (input) => {
       const values = input.slice(0, 8);
-      const steps: TraceStep[] = [];
+      const { steps, emit } = lesson();
       const order: string[] = sentinel ? [SENTINEL] : [];
       const data = new Map<string, string | number>();
       const next = new Map<string, string | null>();
@@ -120,12 +121,11 @@ function createListDemo(slug: string, atTail: boolean, sentinel: boolean): Algor
         if (current !== undefined) pointers.push(pointer('s', current));
         const nodes = order.map((id) => node(id, label(id), id === current ? 'insert' : id === SENTINEL ? 'active' : 'default'));
         const listLinks: ListLink[] = Array.from(next, ([from, to]) => ({ from, to, field: 'next' }));
-        steps.push(makeStep(
-          steps.length, anchor, phase,
-          { ...listScene(nodes, pointers, `${variant} · 数据结点 ${inserted} 个`), listLinks },
-          { head: label(head), ...(atTail ? { tail: label(tail) } : {}), ...(current !== undefined ? { s: label(current) } : {}), 已插入: inserted },
-          caption,
-        ));
+        emit(anchor, phase,
+        { ...listScene(nodes, pointers, `${variant} · 数据结点 ${inserted} 个`), listLinks },
+        { head: label(head), ...(atTail ? { tail: label(tail) } : {}), ...(current !== undefined ? { s: label(current) } : {}), 已插入: inserted },
+        caption,
+      );
       };
 
       push('init', '初始化', sentinel

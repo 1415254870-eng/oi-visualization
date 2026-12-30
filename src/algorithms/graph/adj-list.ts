@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, TraceStep } from '../../engine/types';
-import { edge, graphScene, makeStep, nodeAt } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta } from '../../engine/types';
+import { edge, graphScene, nodeAt } from '../../engine/scene';
 
 const names = ['A', 'B', 'C', 'D', 'E', 'F'];
 const pairs = [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 5]];
@@ -39,7 +40,7 @@ export const adjList: AlgorithmMeta = {
     const n = input[0];
     const connections = pairs.filter(([a, b]) => a < n && b < n);
     const adj = Array.from({ length: n }, () => [] as number[]);
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const id = (index: number) => `v${index}`;
     const push = (anchor: string, caption: string, hotEdge = -1, current = -1) => {
       const nodes = names.slice(0, n).map((name, i) => nodeAt(
@@ -62,7 +63,7 @@ export const adjList: AlgorithmMeta = {
         })),
       };
       const adjacency = adj.map((neighbors, i) => `${names[i]}: ${neighbors.map((v) => names[v]).join(' → ') || '∅'}`).join('  ');
-      steps.push(makeStep(steps.length, anchor, '建立邻接表', scene, { 邻接表: adjacency }, caption));
+      emit(anchor, '建立邻接表', scene, { 邻接表: adjacency }, caption);
     };
 
     push('init', '创建顶点表，所有首边指针均为 NULL。');

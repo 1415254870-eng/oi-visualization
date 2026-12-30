@@ -1,5 +1,7 @@
-import type { AlgorithmMeta, NodeState, SceneNode, ScenePointer, TraceStep } from '../../engine/types';
-import { gridScene, makeStep, node } from '../../engine/scene';
+import { scan } from './storage';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, SceneNode, ScenePointer } from '../../engine/types';
+import { gridScene, node } from '../../engine/scene';
 
 const ROWS = 4;
 const COLS = 4;
@@ -81,12 +83,11 @@ export const sparseTriple: AlgorithmMeta = {
     { q: '建立三元组表的时间复杂度是？', options: ['O(t)', 'O(m×n)', 'O(m+n)', 'O(t²)'], answer: 1, explain: '必须扫描整个矩阵才能找出所有非零元素。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const limit = Math.min(Math.max(Math.trunc(input[0] || 6), 3), 9);
     const triples: string[] = [];
     let cnt = 0;
     let pos: number | null = null;
-    let t = 0;
 
     const push = (anchor: string, phase: string, caption: string, states: Record<string, NodeState> = {}) => {
       const nodes: SceneNode[] = [];
@@ -102,48 +103,41 @@ export const sparseTriple: AlgorithmMeta = {
         { label: 'i', index: Math.floor(pos / COLS) * COLS, axis: 'row' },
         { label: 'j', index: pos },
       ];
-      steps.push(
-        makeStep(
-          t++,
-          anchor,
-          phase,
-          {
-            ...gridScene(nodes, COLS, pointers, `稀疏矩阵 A（${ROWS}×${COLS}）· 已找到 ${cnt} 个非零元素`),
-            aux: { label: '三元组表（每格一个 (行,列,值)）', nodes: auxNodes, cols: Math.max(triples.length, 1) },
-            layout: 'matrix',
-          },
-          {
-            当前行: pos === null ? '—' : Math.floor(pos / COLS),
-            当前列: pos === null ? '—' : pos % COLS,
-            非零个数: cnt,
-            三元组行数: triples.length,
-          },
-          caption,
-        ),
+      emit(anchor,
+        phase,
+        {
+          ...gridScene(nodes, COLS, pointers, `稀疏矩阵 A（${ROWS}×${COLS}）· 已找到 ${cnt} 个非零元素`),
+          aux: { label: '三元组表（每格一个 (行,列,值)）', nodes: auxNodes, cols: Math.max(triples.length, 1) },
+          layout: 'matrix',
+        },
+        {
+          当前行: pos === null ? '—' : Math.floor(pos / COLS),
+          当前列: pos === null ? '—' : pos % COLS,
+          非零个数: cnt,
+          三元组行数: triples.length,
+        },
+        caption,
       );
     };
 
     push('init', '准备', `三元组表只存非零元素：非零元素最多 ${limit} 个，零元素一个都不存。`);
-    for (let i = 0; i < ROWS; i++) {
-      for (let j = 0; j < COLS; j++) {
-        const v = MAT[i][j];
-        pos = i * COLS + j;
-        if (v === 0) {
-          push('zero', '扫描矩阵', `扫描到 A[${i}][${j}] = 0，是零元素，直接跳过。`, { [`m${i}_${j}`]: 'visited' });
-        } else if (cnt >= limit) {
-          push('scan', '扫描矩阵', `A[${i}][${j}] = ${v} 非零，但三元组表已到上限 ${limit} 行，本例不再追加。`, {
-            [`m${i}_${j}`]: 'compare',
-          });
-        } else {
-          push('scan', '扫描矩阵', `扫描到 A[${i}][${j}] = ${v}，是非零元素，准备写入三元组表。`, {
-            [`m${i}_${j}`]: 'compare',
-          });
-          cnt += 1;
-          triples.push(`${i},${j},${v}`);
-          push('write', '写入三元组', `追加第 ${cnt} 个三元组 (${i}, ${j}, ${v})，行优先扫描保证顺序天然有序。`, {
-            [`m${i}_${j}`]: 'insert',
-          });
-        }
+    for (const { i, j, v, write } of scan(MAT, limit)) {
+      pos = i * COLS + j;
+      if (v === 0) {
+        push('zero', '扫描矩阵', `扫描到 A[${i}][${j}] = 0，是零元素，直接跳过。`, { [`m${i}_${j}`]: 'visited' });
+      } else if (!write) {
+        push('scan', '扫描矩阵', `A[${i}][${j}] = ${v} 非零，但三元组表已到上限 ${limit} 行，本例不再追加。`, {
+          [`m${i}_${j}`]: 'compare',
+        });
+      } else {
+        push('scan', '扫描矩阵', `扫描到 A[${i}][${j}] = ${v}，是非零元素，准备写入三元组表。`, {
+          [`m${i}_${j}`]: 'compare',
+        });
+        cnt += 1;
+        triples.push(`${i},${j},${v}`);
+        push('write', '写入三元组', `追加第 ${cnt} 个三元组 (${i}, ${j}, ${v})，行优先扫描保证顺序天然有序。`, {
+          [`m${i}_${j}`]: 'insert',
+        });
       }
     }
     pos = null;

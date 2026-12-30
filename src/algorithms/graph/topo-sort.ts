@@ -1,5 +1,7 @@
-import type { AlgorithmMeta, EdgeState, NodeState, TraceStep } from '../../engine/types';
-import { edge, graphScene, makeStep, node, nodeAt } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import { outgoing } from './frontier';
+import type { AlgorithmMeta, EdgeState, NodeState } from '../../engine/types';
+import { edge, graphScene, node, nodeAt } from '../../engine/scene';
 import { customGraphInput, decodeCustomGraph } from '../../engine/structure-input';
 
 /** 固定有向无环图：A→B、A→C、B→D、C→D、C→E、D→F、E→F */
@@ -114,8 +116,8 @@ export const topoSort: AlgorithmMeta = {
     const ids = vertices.map((v) => `v${v}`);
     const pairs = custom?.edges ?? (input[1] === 1 ? [...ADJ, [1, 2], [2, 1]] : ADJ)
       .filter(([a, b]) => a < n && b < n);
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
+    const g = outgoing(n, pairs);
     const indeg: number[] = Array(n).fill(0);
     for (const [, b] of pairs) indeg[b] += 1;
     const stack: number[] = [];
@@ -132,35 +134,31 @@ export const topoSort: AlgorithmMeta = {
       const edges = pairs.map(([a, b]) =>
         edge(ids[a], ids[b], undefined, eStates[`${a}>${b}`] ?? 'default', true),
       );
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          {
-            ...graphScene(nodes, edges, `已输出 ${order.length} / ${n} 个顶点`),
-            graphTrace: 'topology',
-            output: { label: '拓扑输出序列', values: order.map((v) => vertices[v]) },
-            aux: {
-              label: '入度为 0 的待输出顶点栈',
-              layout: 'stack',
-              capacity: n,
-              nodes: stack.map((v, index) => node(ids[v], vertices[v],
-                index === stack.length - 1
-                  ? anchor === 'init' || (anchor === 'dec' && cur === vertices[v]) ? 'insert' : 'active'
-                  : 'default')),
-              pointers: [{ label: 'top', index: stack.length > 0 ? stack.length - 1 : null }],
-            },
+      emit(anchor,
+        phase,
+        {
+          ...graphScene(nodes, edges, `已输出 ${order.length} / ${n} 个顶点`),
+          graphTrace: 'topology',
+          output: { label: '拓扑输出序列', values: order.map((v) => vertices[v]) },
+          aux: {
+            label: '入度为 0 的待输出顶点栈',
+            layout: 'stack',
+            capacity: n,
+            nodes: stack.map((v, index) => node(ids[v], vertices[v],
+              index === stack.length - 1
+                ? anchor === 'init' || (anchor === 'dec' && cur === vertices[v]) ? 'insert' : 'active'
+                : 'default')),
+            pointers: [{ label: 'top', index: stack.length > 0 ? stack.length - 1 : null }],
           },
-          {
-            入度: vertices.map((v, i) => `${v}${indeg[i]}`).join(' '),
-            栈: stack.map((v) => vertices[v]).join(' ') || '空',
-            栈顶: stack.length > 0 ? vertices[stack[stack.length - 1]] : '空',
-            输出序列: order.map((v) => vertices[v]).join(' ') || '空',
-            当前顶点: cur,
-          },
-          caption,
-        ),
+        },
+        {
+          入度: vertices.map((v, i) => `${v}${indeg[i]}`).join(' '),
+          栈: stack.map((v) => vertices[v]).join(' ') || '空',
+          栈顶: stack.length > 0 ? vertices[stack[stack.length - 1]] : '空',
+          输出序列: order.map((v) => vertices[v]).join(' ') || '空',
+          当前顶点: cur,
+        },
+        caption,
       );
     };
 
@@ -174,8 +172,7 @@ export const topoSort: AlgorithmMeta = {
       order.push(v);
       push('pop', '出栈输出', `${vertices[v]} 入度为 0，出栈并输出，它是第 ${order.length} 个顶点。`, vertices[v]);
 
-      for (const [a, b] of pairs) {
-        if (a !== v) continue;
+      for (const [a, b] of g[v]) {
         eStates[`${a}>${b}`] = 'removed';
         indeg[b] -= 1;
         if (indeg[b] === 0) {

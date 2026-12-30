@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, ScenePointer, TraceStep } from '../../engine/types';
-import { listScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, ScenePointer } from '../../engine/types';
+import { listScene, node } from '../../engine/scene';
 
 /** 链队列不带头结点，front 指向队头元素、rear 指向队尾元素。 */
 export const linkedQueue: AlgorithmMeta = {
@@ -107,7 +108,7 @@ export const linkedQueue: AlgorithmMeta = {
     },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const ok = input.length >= 2 && input.slice(0, 3).every((v) => Number.isFinite(v));
     const vals = (ok ? input : [8, 3, 6]).slice(0, 3);
 
@@ -115,7 +116,6 @@ export const linkedQueue: AlgorithmMeta = {
     const queue: string[] = [];
     const out: number[] = [];
     let seq = 0;
-    let k = 0;
 
     const push = (
       anchor: string,
@@ -127,15 +127,14 @@ export const linkedQueue: AlgorithmMeta = {
       const pointers: ScenePointer[] = queue.length === 0
         ? [{ label: 'front=rear=NULL', index: null }]
         : [{ label: 'front', index: 0 }, { label: 'rear', index: queue.length - 1 }];
-      steps.push(makeStep(
-        k++, anchor, phase,
-        listScene(
-          queue.map((id) => node(id, values[id], states[id] ?? 'default')),
-          pointers,
-          `队长 ${queue.length} · front 守队头，rear 守队尾`,
-        ),
-        vars, caption,
-      ));
+      emit(anchor, phase,
+      listScene(
+        queue.map((id) => node(id, values[id], states[id] ?? 'default')),
+        pointers,
+        `队长 ${queue.length} · front 守队头，rear 守队尾`,
+      ),
+      vars, caption,
+      );
     };
 
     const stat = (op: string, v: string | number): Record<string, string | number> => ({

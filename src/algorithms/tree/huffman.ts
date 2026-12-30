@@ -1,5 +1,6 @@
+import { lesson } from '../../engine/lesson';
 import type { AlgorithmMeta, NodeState, SceneEdge, TraceStep } from '../../engine/types';
-import { edge, makeStep, node, treeScene } from '../../engine/scene';
+import { edge, node, treeScene } from '../../engine/scene';
 
 const DEFAULT = [5, 29, 7, 8, 14, 23, 3, 11];
 
@@ -113,8 +114,7 @@ int main() {
   generate: (input) => {
     const raw = input.filter((v) => Number.isFinite(v) && v > 0);
     const vals = (raw.length >= 2 ? raw : DEFAULT).slice(0, 8).map((v) => Math.max(1, Math.round(v)));
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     const weight: Record<string, number> = {};
     const name: Record<string, string> = {};
     const label: Record<string, string> = {};
@@ -150,20 +150,16 @@ int main() {
       }
       if (!encoding) for (const r of roots) edges.push(edge('forest', r, undefined, 'default'));
       if (encoding) edges.sort((a, b) => Number(a.label) - Number(b.label));
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          { ...treeScene(encoding ? nodes.slice(1) : nodes, edges, encoding ? `WPL = ${encoding.wpl}` : `森林中还有 ${roots.length} 棵树`), huffman: encoding },
-          {
-            森林规模: roots.length,
-            本轮选中: selText,
-            新结点权值: lastSum,
-            根权值: roots.length === 1 ? weight[roots[0]] : '—',
-          },
-          caption,
-        ),
+      emit(anchor,
+        phase,
+        { ...treeScene(encoding ? nodes.slice(1) : nodes, edges, encoding ? `WPL = ${encoding.wpl}` : `森林中还有 ${roots.length} 棵树`), huffman: encoding },
+        {
+          森林规模: roots.length,
+          本轮选中: selText,
+          新结点权值: lastSum,
+          根权值: roots.length === 1 ? weight[roots[0]] : '—',
+        },
+        caption,
       );
     };
 

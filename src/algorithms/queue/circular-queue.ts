@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 const CAP = 6;
 /** 循环队列牺牲一个单元来区分队空与队满，因此最多存 CAP-1 个元素。 */
@@ -92,14 +93,13 @@ export const circularQueue: AlgorithmMeta = {
     { q: 'rear = 5、MAXSIZE = 6 时入队一个元素后，rear 的值是？', options: ['6', '0', '5', '1'], answer: 1, explain: '(5+1) % 6 = 0，rear 回绕到数组头部。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const base = [4, 7, 9, 2, 6];
     const ok = input.length >= 3 && input.slice(0, 5).every((v) => Number.isFinite(v));
     const vals = ok ? input.slice(0, MAXE) : base;
     const data: (number | null)[] = Array.from({ length: CAP }, () => null);
     let front = 0;
     let rear = 0;
-    let k = 0;
     const count = (): number => (rear - front + CAP) % CAP;
 
     const push = (
@@ -109,26 +109,22 @@ export const circularQueue: AlgorithmMeta = {
       states: Record<number, NodeState> = {},
       extra: Record<string, string | number> = {},
     ) => {
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          {
-            ...arrayScene(
-              Array.from({ length: CAP }, (_, i) => node(`q${i}`, data[i] ?? '', states[i] ?? 'default')),
-              [
-                { label: 'front', index: front },
-                { label: 'rear', index: rear },
-              ],
-              CAP,
-              `容量 ${CAP}，牺牲一格，最多存 ${MAXE} 个 · 当前 ${count()} 个`,
-            ),
-            layout: 'ring-queue',
-          },
-          { front, rear, 元素个数: count(), 最多可存: MAXE, ...extra },
-          caption,
-        ),
+      emit(anchor,
+        phase,
+        {
+          ...arrayScene(
+            Array.from({ length: CAP }, (_, i) => node(`q${i}`, data[i] ?? '', states[i] ?? 'default')),
+            [
+              { label: 'front', index: front },
+              { label: 'rear', index: rear },
+            ],
+            CAP,
+            `容量 ${CAP}，牺牲一格，最多存 ${MAXE} 个 · 当前 ${count()} 个`,
+          ),
+          layout: 'ring-queue',
+        },
+        { front, rear, 元素个数: count(), 最多可存: MAXE, ...extra },
+        caption,
       );
     };
 

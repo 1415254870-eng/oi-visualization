@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, ScenePointer, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, ScenePointer } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 export const insertSort: AlgorithmMeta = {
   slug: 'sort/insert-sort',
@@ -73,8 +74,7 @@ export const insertSort: AlgorithmMeta = {
     const n = vals.length;
     const arr = [...vals];
     const ids = arr.map((_, i) => `p${i}`);
-    const steps: TraceStep[] = [];
-    let k = 0;
+    const { steps, emit } = lesson();
     let comparisons = 0;
     let moves = 0;
     let writes = 0;
@@ -96,23 +96,18 @@ export const insertSort: AlgorithmMeta = {
         { label: 'i', index: i >= 0 && i < n ? i : null },
         { label: 'j', index: j >= 0 ? j : null },
       ];
-      steps.push(
-        makeStep(
-          k++,
-          anchor,
-          phase,
-          arrayScene(nodes, pointers, n, `有序区 0 ~ ${sortedCount - 1}，待插入元素 ${temp === null ? '—' : temp}`),
-          {
-            temp: temp === null ? '—' : temp,
-            i,
-            j,
-            比较次数: comparisons,
-            移动次数: moves,
-          },
-          caption,
-        ),
-      );
-      steps[steps.length - 1].metrics = { comparisons, swaps: 0, writes };
+      emit(anchor,
+        phase,
+        arrayScene(nodes, pointers, n, `有序区 0 ~ ${sortedCount - 1}，待插入元素 ${temp === null ? '—' : temp}`),
+        {
+          temp: temp === null ? '—' : temp,
+          i,
+          j,
+          比较次数: comparisons,
+          移动次数: moves,
+        },
+        caption,
+      ).metrics = { comparisons, swaps: 0, writes };
     };
 
     push('init', '初始化', 'A[0] 自成一个有序区，从下标 1 开始逐个把元素插入有序区。', {}, null, 0, -1);

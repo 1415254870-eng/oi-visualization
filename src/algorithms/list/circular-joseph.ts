@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, ScenePointer, TraceStep } from '../../engine/types';
-import { listScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, ScenePointer } from '../../engine/types';
+import { listScene, node } from '../../engine/scene';
 
 /** 人数与报数上限：保证默认输入生成的步数远小于 300。 */
 const MAX_N = 12;
@@ -104,7 +105,7 @@ export const circularJoseph: AlgorithmMeta = {
     },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const raw = input.length >= 2 ? input : [7, 3];
     const n = Math.min(Math.max(Math.trunc(raw[0]) || 7, 2), MAX_N);
     const m = Math.min(Math.max(Math.trunc(raw[1]) || 3, 1), MAX_M);
@@ -112,7 +113,6 @@ export const circularJoseph: AlgorithmMeta = {
     const out: number[] = [];
     let start = 0;
     let round = 1;
-    let k = 0;
 
     const push = (
       anchor: string,
@@ -126,14 +126,13 @@ export const circularJoseph: AlgorithmMeta = {
         { label: ptrIdx === null ? 'p=NULL' : 'p', index: ptrIdx },
       ];
       const note = `循环单链表：${alive[alive.length - 1]} 号的 next 指回 ${alive[0]} 号 · 还剩 ${alive.length} 人`;
-      steps.push(makeStep(
-        k++, anchor, phase,
-        {
-          ...listScene(alive.map((v) => node(`p${v}`, v, states[`p${v}`] ?? 'default')), pointers, note),
-          circular: true,
-        },
-        vars, caption,
-      ));
+      emit(anchor, phase,
+      {
+        ...listScene(alive.map((v) => node(`p${v}`, v, states[`p${v}`] ?? 'default')), pointers, note),
+        circular: true,
+      },
+      vars, caption,
+      );
     };
 
     push('init', '建环', `${n} 个人依次编号 1~${n}，${n} 号的 next 指回 1 号形成环；从 1 号开始报数，报到 ${m} 出列。`, {}, 0, { 轮次: 1, 人数: n, 报数: 0, 出列: '—' });

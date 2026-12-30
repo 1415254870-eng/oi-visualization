@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, TraceStep } from '../../engine/types';
-import { arrayScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState } from '../../engine/types';
+import { arrayScene, node } from '../../engine/scene';
 
 export const selectSort: AlgorithmMeta = {
   slug: 'sort/select-sort',
@@ -68,7 +69,7 @@ export const selectSort: AlgorithmMeta = {
     { q: '简单选择排序的比较次数是否受初始有序程度影响？', options: ['有序时更少', '有序时更多', '不受影响，恒为 n(n-1)/2', '取决于实现'], answer: 2, explain: '每趟都要完整扫描未排序区间找最小值，比较次数固定。' },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const vals = (input.length >= 2 ? input : [20, 60, 30, 10, 40]).slice(0, 10);
     const n = vals.length;
     const order = vals.map((_, i) => `e${i}`);
@@ -77,7 +78,6 @@ export const selectSort: AlgorithmMeta = {
     let sortedUpto = 0;
     let comparisons = 0;
     let swaps = 0;
-    let k = 0;
 
     const snapshot = (states: Record<string, NodeState>) =>
       arrayScene(
@@ -85,8 +85,7 @@ export const selectSort: AlgorithmMeta = {
         [], n, `已归位 ${sortedUpto} 个`,
       );
     const push = (anchor: string, phase: string, caption: string, states: Record<string, NodeState> = {}, extra: Record<string, string | number> = {}) => {
-      steps.push(makeStep(k++, anchor, phase, snapshot(states), { 比较次数: comparisons, 交换次数: swaps, ...extra }, caption));
-      steps[steps.length - 1].metrics = { comparisons, swaps, writes: swaps * 2 };
+      emit(anchor, phase, snapshot(states), { 比较次数: comparisons, 交换次数: swaps, ...extra }, caption).metrics = { comparisons, swaps, writes: swaps * 2 };
     };
 
     for (let i = 0; i < n - 1; i++) {

@@ -1,5 +1,6 @@
-import type { AlgorithmMeta, NodeState, ScenePointer, TraceStep } from '../../engine/types';
-import { listScene, makeStep, node } from '../../engine/scene';
+import { lesson } from '../../engine/lesson';
+import type { AlgorithmMeta, NodeState, ScenePointer } from '../../engine/types';
+import { listScene, node } from '../../engine/scene';
 
 /** 入栈阶段结束后再补两个元素，用来对比「顺序栈会满、链栈不会」。 */
 const EXTRA = [4, 1];
@@ -100,14 +101,13 @@ export const linkedStack: AlgorithmMeta = {
     },
   ],
   generate: (input) => {
-    const steps: TraceStep[] = [];
+    const { steps, emit } = lesson();
     const ok = input.length >= 1 && input.slice(0, 3).every((v) => Number.isFinite(v));
     const vals = (ok ? input : [5, 2, 9]).slice(0, 3);
 
     const values: Record<string, number> = {};
     const stack: string[] = [];
     let seq = 0;
-    let k = 0;
 
     const push = (
       anchor: string,
@@ -121,16 +121,15 @@ export const linkedStack: AlgorithmMeta = {
       const pointers: ScenePointer[] = [
         { label: topIdx === null ? 'top=NULL' : 'top', index: topIdx },
       ];
-      steps.push(makeStep(
-        k++, anchor, phase,
-        listScene(
-          stack.map((id) => node(id, values[id], states[id] ?? 'default')),
-          pointers,
-          `栈长 ${stack.length} · 链栈不设容量，不存在栈满`,
-          detached,
-        ),
-        vars, caption,
-      ));
+      emit(anchor, phase,
+      listScene(
+        stack.map((id) => node(id, values[id], states[id] ?? 'default')),
+        pointers,
+        `栈长 ${stack.length} · 链栈不设容量，不存在栈满`,
+        detached,
+      ),
+      vars, caption,
+      );
     };
 
     const doPush = (x: number) => {
