@@ -77,10 +77,11 @@ export interface ScenePlane {
   intersection?: PlanePoint;
 }
 
-export type SceneFft =
-  | { kind: 'reorder'; order: number[]; input: number[] }
+export type Phasor = { re: number; im: number };
+export type SceneFft = { order: number[]; input: number[]; values: Phasor[]; progress: number } & (
+  | { kind: 'reorder' }
   | { kind: 'butterfly'; u: number; v: number; a: string; b: string; w: string; product: string; sum: string; difference: string }
-  | { kind: 'spectrum'; magnitudes: number[] };
+  | { kind: 'spectrum'; magnitudes: number[] });
 
 export interface Scene {
   kind: SceneKind;
@@ -101,12 +102,14 @@ export interface Scene {
     sent: boolean;
     channels: { from: string; to: string; capacity: number; used: number }[];
     reachable?: string[];
+    search?: { mode: 'BFS' | 'DFS'; pending: string[]; seen: string[]; current?: string; probe?: [string, string] };
   };
   matching?: { route: string[] };
   plane?: ScenePlane;
   fft?: SceneFft;
   dpTable?: { rows: string[]; columns: string[]; corner: string; sources: number[] };
-  dft?: { input: number[]; sample: number | null };
+  dft?: { input: number[]; sample: number | null; k: number; values: Phasor[];
+    addition?: { before: Phasor; term: Phasor; angle: number } };
   detached?: string[]; // 链表：这些结点尚未接入链（用于演示 s->next 赋值前的中间状态）
   circular?: boolean; // 链表：尾结点的 next 指回首结点
   listLinks?: ListLink[]; // 明确指定链表指针时，连线不由画面位置推断

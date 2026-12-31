@@ -1,0 +1,72 @@
+.frequency-title {
+  display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; gap: 4px; font-size: 14px; color: #183656;
+}
+.frequency-title span { font-size: 12px; color: #526781; }
+.stage-canvas .fourier-plane { display: block; min-width: 0; width: 100%; max-width: 164px; height: auto; margin: auto; }
+.dft-work {
+  display: grid; grid-template-columns: 1fr 1fr 1.34fr; gap: 10px;
+  align-items: center; text-align: center; font-size: 13px;
+  border-block: 1px solid #dce6f4; padding: 9px 0; margin-bottom: 10px;
+}
+.dft-work > div:first-child { color: #a34e05; }
+.dft-work > div:nth-child(2) { color: #174bce; }
+.dft-math { display: grid; gap: 4px; text-align: left; font-variant-numeric: tabular-nums; }
+.dft-math > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px; padding: 3px 7px; }
+.dft-math .prior { background: #edf2f8; color: #415979; }
+.dft-math .term { background: #fff1df; color: #9d4a00; }
+.dft-math .result { background: #e7efff; color: #174bce; }
+.dft-grid .dft-bin { text-align: left; display: block; white-space: normal; }
+.dft-bin .dft-value { display: block; }
+.dft-grid .dft-bin:enabled:hover { border-color: #225efc; }
+.frequency-spectrum { font-size: 13px; padding: 5px 0; }
+.frequency-spectrum .fft-bars { margin: 6px 0 24px; }
+.frequency-spectrum .fft-bars button, .fft-reorder .fft-positions button {
+  color: #395577; background: transparent; border: 0; padding: 0; border-radius: 4px;
+  font-size: clamp(10px, 3cqi, 13px); box-shadow: none;
+}
+.fft-bars button { height: 100%; }
+.fft-bars button:hover, .fft-bars button[aria-pressed=true] { background: #edf3ff; }
+.fft-bars button[aria-pressed=true] i { background: #225efc; }
+.fft-bars button[aria-pressed=true] :is(span,b) { font-weight: 700; color: #174bce; }
+.fft-bars button i { min-height: 2px; }
+.frequency-readout {
+  display: flex; align-items: center; justify-content: center; gap: 10px; color: #395577;
+  text-align: left; background: #f0f5fd; border-radius: 8px; line-height: 1.8;
+}
+.frequency-readout strong { font-size: 16px; color: #174bce; }
+.stage-canvas .frequency-readout .fourier-plane { margin: 0; width: 105px; }
+.fft-overview { padding-bottom: 6px; border-bottom: 1px solid #dce6f4; margin-bottom: 6px; }
+.stage-canvas .fft-overview svg { max-width: 480px; display: block; margin: 6px auto 0; }
+.fft-overview text { fill: #435d7c; font: 600 14px Consolas, monospace; }
+.fft-overview path { stroke: #d8e1ef; stroke-width: 1.3; }
+.fft-overview [data-progress=done] path { stroke: #91cdb9; }
+.fft-overview [data-progress=current] path { stroke: currentColor; stroke-width: 3; }
+.fft-overview circle { fill: #fff; stroke: #b7c9dd; stroke-width: 1.5; }
+.fft-overview [data-progress=done] circle { fill: #e2f5ee; stroke: #70bba1; }
+.fft-overview [data-progress=input] circle { fill: #225efc; stroke: #225efc; }
+.fft-overview [data-progress=input][data-leg=lower] circle { fill: #b65a05; stroke: #b65a05; }
+.fft-overview [data-progress=current] circle { fill: #13795b; stroke: #13795b; }
+.fft-overview :is([data-progress=current],[data-progress=input]) circle + text { fill: #fff; }
+.fft-overview [role=button] { cursor: pointer; }
+.fft-overview [role=button]:is(:focus-visible,:hover) circle { stroke: #203b68; stroke-width: 3; }
+@container (max-width: 505px) {
+  .dft-work { grid-template-columns: 1fr 1fr; font-size: 12px; gap: 6px; }
+  .dft-math { grid-column: 1/-1; grid-template-columns: repeat(6, 1fr); text-align: center; }
+  .dft-math > div { grid-column: span 3; padding: 3px; justify-content: center; }
+  .dft-math > div:nth-child(n+3) { grid-column: span 2; display: grid; }
+  .stage-canvas .dft-work .fourier-plane { max-width: 128px; }
+  .frequency-readout strong { font-size: 14px; }
+  .fft-overview text { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fft-overview [data-progress=current] path { animation: fft-draw .4s ease-out; }
+  .fourier-plane .vector-term path[pathLength], .fourier-plane .vector-sum path[pathLength] {
+    stroke-dasharray: 1;
+    animation: vector-draw .28s ease-out both;
+  }
+  .fourier-plane .vector-sum { animation: vector-appear .2s .3s backwards; }
+  .fourier-plane .vector-sum path[pathLength] { animation-delay: .3s; }
+}
+@keyframes vector-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes vector-appear { from { opacity: 0; } to { opacity: 1; } }

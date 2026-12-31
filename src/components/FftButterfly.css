@@ -46,21 +46,21 @@
   .stage:has(.fft-diagram) .aux-row:has(:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
-.fft-reorder, .fft-spectrum, .fft-flow {
+.fft-reorder, .fft-flow {
   height: 206px;
   display: grid;
   align-items: center;
 }
 .fft-reorder { grid-template-rows: auto 1fr 60px 1fr auto; }
 .fft-positions, .fft-bars { display: flex; }
-.fft-positions > div, .fft-bars > div {
+.fft-positions > button, .fft-bars > button {
   display: flex;
   flex-direction: column;
   align-items: center;
   flex: 1;
   min-width: 0;
 }
-.fft-reorder .fft-positions:last-of-type > div { flex-direction: column-reverse; }
+.fft-reorder .fft-positions:last-of-type > button { flex-direction: column-reverse; }
 .fft-positions b {
   width: min(86%, 68px);
   padding: 3px 0;
@@ -126,19 +126,18 @@
 }
 .fft-product { width: 100%; left: 0; bottom: 0; font-size: clamp(10px, 4.25cqi, 14px); }
 
-.fft-spectrum { align-content: space-between; }
 .fft-bars {
   height: 108px;
   margin-bottom: 4px;
   border-bottom: 1px solid #9cb1c9;
   background: repeating-linear-gradient(to top, transparent 0 26px, #e2ebf5 26px 27px);
 }
-.fft-bars > div { justify-content: flex-end; position: relative; }
-.fft-bars b { color: var(--fft-green); margin-bottom: 2px; }
+.fft-bars > button { justify-content: flex-end; position: relative; }
+.fft-bars b { color: #13795b; margin-bottom: 2px; }
 .fft-bars i {
   flex: none;
   width: min(55%, 46px);
-  background: var(--fft-green);
+  background: #13795b;
   border-radius: 5px 5px 0 0;
   transform-origin: bottom;
 }
@@ -148,7 +147,7 @@
   .fft-flow { grid-template-columns: 27% 40% 33%; }
   .fft-inputs b, .fft-outputs b { font-size: clamp(11px, 4cqi, 14px); }
   .fft-multiply { padding-inline: 2px; }
-  .fft-bars b { font-size: clamp(10px, 3.8cqi, 13px); }
+  .fft-bars b { font-size: clamp(9px, 3.1cqi, 12px); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .fft-links svg { animation: fft-draw .36s ease-out; }

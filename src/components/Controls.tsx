@@ -26,8 +26,8 @@ export function Controls({ fullscreen = false }: { fullscreen?: boolean }) {
   const cur = p.trace[p.step];
   const total = p.trace.length;
   const teaching = !!cur?.scene.teaching;
-  const event = cur?.scene.distanceMatrix ? 'update' : cur?.scene.traversal ? 'visit' : '';
-  const nextEvent = event ? p.trace.findIndex((step, i) => i > p.step && step.anchor === event) : -1;
+  const event = cur?.scene.flow ? 'flow' : cur?.scene.distanceMatrix ? 'update' : cur?.scene.traversal ? 'visit' : '';
+  const nextEvent = event ? p.trace.findIndex((step, i) => i > p.step && (event === 'flow' ? step.phase === '找路' : step.anchor === event)) : -1;
   const slug = usePlayer((state) => state.slug);
   const showPractice = !fullscreen && supportsCustomPractice(slug);
   const canPractice = useMemo(() => showPractice && hasCustomPracticeQuestion(slug, p.trace), [showPractice, slug, p.trace]);
@@ -77,7 +77,7 @@ export function Controls({ fullscreen = false }: { fullscreen?: boolean }) {
         <button disabled={nextEvent < 0} onClick={() => {
           usePlayer.getState().setPlaying(false);
           p.setStep(nextEvent);
-        }}>{t(event === 'update' ? '跳到下一次更新' : '跳到下一个访问的顶点')} <span aria-hidden="true">→</span></button>
+      }}>{t(event === 'flow' ? '跳到下一条增广路' : event === 'update' ? '跳到下一次更新' : '跳到下一个访问的顶点')} <span aria-hidden="true">→</span></button>
       </div>}
       {!fullscreen && <div className="phase-chips">
         <span className="muted">{t("阶段跳转")}</span>

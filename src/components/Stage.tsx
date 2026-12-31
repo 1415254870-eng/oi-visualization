@@ -43,6 +43,7 @@ const LEGEND: { state: NodeState; text: string }[] = [
 const NODE_R = 21;
 
 interface Props {
+  onSeek?: (index: number) => void;
   scene: Scene;
   phase?: string;
   fullscreenControls?: ReactNode;
@@ -51,7 +52,7 @@ interface Props {
 }
 
 /** SVG 舞台：图元 id 稳定 + CSS transform 过渡 = 简化版 FLIP，交换/插入自带位移动画。 */
-export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, phase, fullscreenControls, onFullscreen, fullscreenError }, ref) {
+export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, phase, fullscreenControls, onFullscreen, fullscreenError, onSeek }, ref) {
   const t = useTranslate();
   const isTreeGraph = scene.kind === 'tree' || scene.kind === 'graph';
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -140,7 +141,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
       {fullscreenError && <p className="error" role="alert">{t(fullscreenError)}</p>}
       <div className="stage-viewport" ref={viewportRef}>
         <div className="stage-content" ref={contentRef}>
-        {scene.teaching && <TeachingStep teaching={showActual ? {
+        {scene.teaching && <TeachingStep teaching={showActual && !scene.flow?.search && !scene.flow?.reachable ? {
           ...scene.teaching, detail: '数字左边是已送流量，右边是容量。把从源点流出的量相加，再与汇点收到的量核对。',
           facts: ['s', 't'].map((name, i) => ({
             label: i ? '汇点收到' : '源点送出',
@@ -151,8 +152,8 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
         } : scene.teaching} splitDirections={!!scene.flow?.sent && !actual} />}
         <div className={'stage-canvas' + (scene.teaching ? ' teaching-canvas' : '')} ref={canvasRef} onScroll={syncHint}>
           {scene.dpTable ? <DpTable table={scene.dpTable} nodes={scene.nodes} />
-            : scene.dft ? <DftDiagram data={scene.dft} nodes={scene.nodes}/>
-            : scene.fft ? <FftButterfly data={scene.fft} />
+            : scene.dft ? <DftDiagram data={scene.dft} nodes={scene.nodes} onSeek={onSeek}/>
+            : scene.fft ? <FftButterfly data={scene.fft} onSeek={onSeek} />
             : scene.traversal || scene.distanceMatrix || scene.flow || scene.matching ? <TeachingNetwork scene={scene} actual={showActual} />
             : scene.plane ? <PlaneSvg scene={scene} plane={scene.plane} /> : scene.huffman ? <>
             <div className="huffman-history">
@@ -239,7 +240,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
         {hintRight && <span className="scroll-hint" aria-hidden="true" />}
       </div>
       <div className="legend">
-        {scene.dpTable ? null : showActual ? <TeachingLegend items={[{ state: 'tree', label: '已有流量' }, { state: 'default', label: '暂未送流' },
+        {scene.dpTable ? null : showActual && !scene.flow?.search ? <TeachingLegend items={[{ state: 'tree', label: '已有流量' }, { state: 'default', label: '暂未送流' },
           ...(scene.flow?.reachable ? [{ state: 'candidate' as const, label: '已用满的出口' }] : [])]} />
         : scene.traversal ? <TeachingLegend items={[
           { state: 'active', label: scene.aux?.layout === 'queue' ? '当前扩展' : '当前调用' },

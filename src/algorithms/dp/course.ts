@@ -171,7 +171,7 @@ const specs: Spec[] = [
    code:['补零并按位逆序排列','长度从 2 开始倍增','计算旋转因子并执行蝶形合并','输出频域结果'],
    visual: fftTrace },
   {slug:'graph/max-flow',title:'最大流与残留网络',summary:'使用广度优先搜索寻找增广路径，更新正向与反向残量。',hint:'输入 4 个 0–20 整数，依次为 s→a、s→b、a→t、b→t 的容量；a→b 容量为 1。',input:[4,3,2,5],min:0,max:20,minLen:4,maxLen:4,complexity:'O(VE²)',
-   code:['初始化残量网络','用 BFS 查找增广路径','沿路径更新正反向残量','重复直到不存在增广路径'],
+   code:['初始化残量网络','BFS 入队、出队，记录前驱寻找增广路','按瓶颈更新正反向残量，重复 BFS','无增广路时，DFS 沿正残量边标记可达集 S','累加原图从 S 到 T 的边容量，得到最小割'],
    visual: maxFlowTrace },
   {slug:'graph/bipartite',title:'最大二分匹配',summary:'通过增广路径逐个尝试为左侧顶点匹配右侧顶点。',hint:'输入 4 个 0 或 1，表示 2×2 邻接矩阵。',input:[1,1,1,0],min:0,max:1,minLen:4,maxLen:4,complexity:'O(VE)',
    code:['逐一尝试匹配左侧顶点','遍历相邻右侧顶点','若已匹配则递归寻找替代','更新匹配并输出结果'],

@@ -6,22 +6,63 @@ test('切换原图和剩余容量不会改变步骤，最小割与总流量相�
   await page.goto('/#/algo/graph/max-flow');
   const bar = controls(page);
   await bar.getByTitle('下一步 (→)').click();
+  await expect(page.locator('.visit-slots b')).toHaveText(['s']);
+  await bar.getByRole('button', { name: /跳到下一条增广路/ }).click();
   await bar.getByTitle('下一步 (→)').click();
+  const position = await bar.locator('.step-no').innerText();
   const diagram = page.locator('.lesson-network');
   const residual = await diagram.innerHTML();
   await expect(diagram.locator('[data-edge="a>s"]')).toHaveCount(1);
   await page.getByRole('button', { name: '流量 / 容量', exact: true }).click();
   await expect(diagram.locator('[data-edge]')).toHaveCount(5);
   await expect(diagram).toContainText('2/4');
-  await expect(bar.locator('.step-no')).toHaveText('步骤 3 / 8');
+  await expect(bar.locator('.step-no')).toHaveText(position);
   await bar.getByTitle('上一步 (←)').click();
   await expect(diagram).toContainText('0/4');
   await bar.getByTitle('下一步 (→)').click();
   await page.getByRole('button', { name: '剩余容量', exact: true }).click();
   expect(await diagram.innerHTML()).toBe(residual);
+  await bar.getByRole('button', { name: 'DFS 求割' }).click();
+  await expect(page.locator('.visit-slots b')).toHaveText(['s']);
+  await bar.getByTitle('下一步 (→)').click();
+  await bar.getByTitle('下一步 (→)').click();
+  await expect(page.locator('.visit-slots b')).toHaveText(['s', 'a']);
   await bar.getByTitle('跳到结尾 (End)').click();
   await expect(diagram.locator('[data-edge][data-state=candidate]')).toHaveCount(3);
   await expect(page.locator('.teaching-step')).toContainText('3 + 2 + 1 = 6');
+});
+
+test('蝶形网络支持按输出位置回看，位逆序按原位置切换', async ({page}) => {
+  await page.goto('/#/algo/fft/fft?input=6,7,8,-4,-5,4,3,1&step=0');
+  await page.locator('.fft-positions').first().locator('button').nth(3).click();
+  await expect(page.locator('.fft-reorder')).toContainText('011 → 110');
+  await page.getByRole('button', {name:'L3 [6]', exact:true}).click();
+  await expect(controls(page).getByRole('slider')).toHaveValue('11');
+  await expect(page.locator('.fft-outputs b')).toHaveText(['-10−14i', '-10+14i']);
+  await expect(page.locator('[data-pair="11"]')).toHaveAttribute('data-progress', 'current');
+  await controls(page).getByTitle('上一步 (←)').click();
+  await expect(page.locator('[data-pair="10"]')).toHaveAttribute('data-progress', 'current');
+});
+
+test('频率跳转与复数累加同步，FFT 与 DFT 的同一频率读数一致', async ({page}) => {
+  let readout = '';
+  for (const slug of ['dft', 'fft']) {
+    await page.goto('/#/algo/fft/' + slug + '?input=1,2,3,4&step=0');
+    if (slug === 'dft') {
+      await page.locator('.dft-bin').nth(1).click();
+      await expect(controls(page).getByRole('slider')).toHaveValue('4');
+      await controls(page).getByTitle('下一步 (→)').click();
+      await expect(page.locator('.dft-work')).toContainText('-90°');
+      await expect(page.locator('.dft-math .result b')).toHaveText('1 − 2i');
+    }
+    await controls(page).getByTitle('跳到结尾 (End)').click();
+    await page.locator('.fft-bars button').nth(1).click();
+    const panel = page.locator('.frequency-readout');
+    await expect(panel).toContainText('135°');
+    await expect(panel).toContainText('-2 + 2i');
+    if (slug === 'dft') readout = await panel.innerText();
+    else expect(await panel.innerText()).toBe(readout);
+  }
 });
 
 test('Floyd 展开真实路径，区分两个子路径和重复经过的边', async ({ page }) => {

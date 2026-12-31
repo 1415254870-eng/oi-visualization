@@ -209,21 +209,73 @@ export function maxFlowTrace(input: number[]): TraceStep[] {
   };
   step(steps, 0, '准备', draw(), '从源点 s 向汇点 t 送流量',
     '从 s 沿箭头走到 t。数字是这条边还能通过的流量，遇到 0 就不能再走。', legend, [fact('起点', 's'), fact('终点', 't'), fact('目标', '让总流量尽量大')], { 总流量: total });
+  const labels = (vs: number[]) => vs.map(v => names[v]);
+  const neighbors = (u: number) => names.map((_, i) => i).filter(v =>
+    residual[u][v] > 0 || capacities.some(e => e.from === names[u] && e.to === names[v]));
+  const skip = (u: number, v: number) => residual[u][v] === 0
+    ? '剩余容量为 0，不能通过。' : `${names[v]} 已经发现，跳过这条边。`;
+  let round = 0;
+  function record(mode: 'BFS' | 'DFS', pending: number[], seen: number[], title: string,
+    detail: string, u?: number, v?: number) {
+    const scene = draw();
+    const current = u === undefined ? undefined : names[u];
+    const probe: [string, string] | undefined = current && v !== undefined ? [current, names[v]] : undefined;
+    scene.flow!.search = { mode, pending: labels(pending), seen: labels(seen), current, probe };
+    const bfs = mode === 'BFS';
+    const facts = [fact(bfs ? '搜索轮次' : '源点侧 S', bfs ? round : labels(seen).join('、')),
+      fact('当前顶点', current ?? '—')];
+    if (probe) facts.push(fact(probe.join(' → ') + ' 剩余容量', residual[u!][v!]));
+    step(steps, bfs ? 1 : 3, bfs ? 'BFS 找路' : 'DFS 求割', scene, title, detail,
+      [{state:'active', label:'当前顶点'}, {state:'candidate', label:'检查的边'}, {state:'tree', label:'已发现'}],
+      facts, { 总流量: total, 当前顶点: current ?? '—', 已发现: labels(seen).join(' ') });
+  }
   while (true) {
-    const prev = Array<number>(4).fill(-1), queue = [0];
+    round++;
+    const prev = Array<number>(4).fill(-1), queue = [0], seen = [0];
     prev[0] = 0;
-    for (let i = 0; i < queue.length && prev[3] === -1; i++) {
-      for (let v = 0; v < 4; v++) if (prev[v] === -1 && residual[queue[i]][v] > 0) {
-        prev[v] = queue[i];
+    record('BFS', queue, seen, 'BFS · s 入队', '从源点重新搜索。先入队的顶点先扩展。');
+    while (queue.length && prev[3] === -1) {
+      const u = queue.shift()!;
+      record('BFS', queue, seen, `BFS · ${names[u]} 出队`, '依次检查出边，只沿剩余容量为正的边前进。', u);
+      for (const v of neighbors(u)) {
+        const arc = `${names[u]} → ${names[v]}`;
+        if (!residual[u][v] || prev[v] !== -1) {
+          record('BFS', queue, seen, `跳过 ${arc}`, skip(u, v), u, v);
+          continue;
+        }
+        prev[v] = u;
         queue.push(v);
+        seen.push(v);
+        record('BFS', queue, seen, `${arc} · ${names[v]} 入队`,
+          `记录 ${names[v]} 的前驱为 ${names[u]}。` + (v === 3 ? '找到汇点，沿前驱回溯增广路。' : '继续检查当前顶点的出边。'), u, v);
+        if (v === 3) break;
       }
     }
     if (prev[3] === -1) {
-      const reachable = queue.map(v => names[v]);
+      record('BFS', queue, seen, '队列已空，汇点不可达', '没有增广路。保留最终残量网络，用 DFS 重新标出源点侧。');
+      const stack: number[] = [], visited: number[] = [];
+      function dfs(u: number, parent?: number) {
+        stack.push(u);
+        visited.push(u);
+        record('DFS', stack, visited, `DFS · ${names[u]} 入栈`, `把 ${names[u]} 加入源点侧 S，优先沿一条可走的边深入。`, u);
+        for (const v of neighbors(u)) {
+          const arc = `${names[u]} → ${names[v]}`;
+          const blocked = !residual[u][v] || visited.includes(v);
+          record('DFS', stack, visited, (blocked ? '跳过 ' : '深入 ') + arc,
+            blocked ? skip(u, v) : '剩余容量为正，目标尚未访问，递归访问它。', u, v);
+          if (!blocked) dfs(v, u);
+        }
+        stack.pop();
+        record('DFS', stack, visited, `DFS · ${names[u]} 出栈`, parent === undefined
+          ? '搜索结束。已发现的顶点组成 S，其余顶点组成 T。'
+          : `回退到 ${names[parent]}，继续检查其余出边。已访问标记保留。`, parent);
+      }
+      dfs(0);
+      const reachable = labels(visited);
       const cut = capacities.filter(e => reachable.includes(e.from) && !reachable.includes(e.to));
       const bound = cut.map(e => e.capacity).join(' + ');
-      step(steps, 3, '得结论', draw([], undefined, false, reachable), `最大流为 ${total}，没有更多通路`,
-        '从 s 只能到达蓝色顶点。通往其他顶点的橙色边都已用满，容量之和就是流量上限。',
+      step(steps, 4, '最小割', draw([], undefined, false, reachable), `最大流 = 最小割容量 = ${total}`,
+        `S = {${reachable.join(', ')}}，T = {${names.filter(n => !reachable.includes(n)).join(', ')}}。仅累加原图从 S 指向 T 的橙色边的容量。`,
         [{ state: 'candidate', label: '已用满的出口' }, { state: 'active', label: '从 s 可达' }],
         [fact('出口', cut.map(e => e.from + '→' + e.to).join('、')), fact('出口容量之和', `${bound} = ${total}`), fact('最大流', total)], { 总流量: total });
       break;
@@ -330,8 +382,8 @@ export function dftTrace(input: number[]): TraceStep[] {
   const steps: TraceStep[] = [];
   const n = input.length;
   const sums = input.map(() => ({ re: 0, im: 0 }));
-  const snapshot = (k: number, sample: number | null): Scene => ({
-    kind: 'array', dft: { input: [...input], sample },
+  const snapshot = (k: number, sample: number | null, addition?: NonNullable<Scene['dft']>['addition']): Scene => ({
+    kind: 'array', dft: { input: [...input], sample, k, values: sums.slice(), addition },
     nodes: sums.map((z, i) => node(`v${i}`, fmt(z), i < k ? 'sorted' : i === k ? 'active' : 'default')),
     note: sample === null ? `${n} 个频率` : `样本 ${sample + 1} / ${n}`,
   });
@@ -339,12 +391,12 @@ export function dftTrace(input: number[]): TraceStep[] {
     for (let j = 0; j < n; j++) {
       const angle = -2 * Math.PI * j * k / n;
       const term = { re: input[j] * Math.cos(angle), im: input[j] * Math.sin(angle) };
-      sums[k].re += term.re;
-      sums[k].im += term.im;
+      const before = sums[k];
+      sums[k] = { re: before.re + term.re, im: before.im + term.im };
       const title = `计算 X[${k}]，读入 x[${j}] = ${input[j]}`;
       const detail = k === 0 ? '频率为 0 时，直接把样本值加到实部。'
         : `本次加上 ${fmt(term)}，${j === n - 1 ? '这个频率的样本已全部累加。' : '蓝框显示累加后的复数。'}`;
-      step(steps, 1, `频率 ${k}`, snapshot(k, j), title, detail, [], [],
+      step(steps, 1, `频率 ${k}`, snapshot(k, j, { before, term, angle }), title, detail, [], [],
         { 频率: k, 样本: j, 本次加上: fmt(term), 当前结果: fmt(sums[k]) });
     }
   }
@@ -366,14 +418,15 @@ export function fftTrace(input: number[]): TraceStep[] {
     { state: 'tree', label: '写回的值' },
   ];
   function snapshot(pair?: { u: number; v: number; a: Complex; b: Complex; w: Complex; wb: Complex }, done = false): Scene {
+    const overview = { input: [...input], order: [...order], values: data.slice(), progress: done ? n / 2 * Math.log2(n) : steps.length };
     const values = data.map((value, i) => node(`f${i}`, fmt(value), pair && (i === pair.u || i === pair.v) ? 'active' : 'default', String(i)));
     const aux = { label: done ? '频域结果（按频率编号）' : '数组快照（按位置编号）', nodes: values };
     if (!pair) {
       const nodes = data.map((value, i) => nodeAt(`row${i}`, `[${i}]`, n === 2 ? 0.25 + i * 0.5 : 0.08 + i * 0.84 / (n - 1), 0.48,
         done ? 'found' : 'default', short(value), done ? undefined : `原位置 ${order[i]}`));
       return { ...graphScene(nodes, []), aux, fft: done
-        ? { kind: 'spectrum', magnitudes: data.map(z => Math.hypot(z.re, z.im)) }
-        : { kind: 'reorder', order: [...order], input: [...input] } };
+        ? { ...overview, kind: 'spectrum', magnitudes: data.map(z => Math.hypot(z.re, z.im)) }
+        : { ...overview, kind: 'reorder' } };
     }
     const { u, v, a, b } = pair;
     const nodes = [
@@ -384,14 +437,14 @@ export function fftTrace(input: number[]): TraceStep[] {
     ];
     const edges = ['a', 'b'].flatMap(from => ['add', 'sub'].map(to => edge(from, to, undefined, 'active', true)));
     return { ...graphScene(nodes, edges), aux, fft: {
-      kind: 'butterfly', u, v, a: short(a), b: short(b), w: short(pair.w), product: short(pair.wb),
+      ...overview, kind: 'butterfly', u, v, a: short(a), b: short(b), w: short(pair.w), product: short(pair.wb),
       sum: short(data[u]), difference: short(data[v]),
     } };
   }
   const bits = (i: number) => i.toString(2).padStart(Math.log2(n), '0');
   step(steps, 0, '准备', snapshot(), '位逆序 · 把下标的二进制位倒过来',
     n === 2 ? '编号只有一位，倒过来仍然是它自己。两个数都留在原位。'
-      : `沿蓝线看，原下标 1 写成二进制是 ${bits(1)}，倒过来是 ${bits(order[1])}，所以 ${input[1]} 移到位置 ${order[1]}。`,
+      : `例如，原下标 1 写成二进制是 ${bits(1)}，倒过来是 ${bits(order[1])}，所以 ${input[1]} 移到位置 ${order[1]}。`,
     [], [fact('按这个顺序读取原数组', order.join(' → ')), ...(input.length < n ? [fact('末尾补零个数', n - input.length)] : [])]);
   for (let len = 2; len <= n; len *= 2) {
     for (let base = 0; base < n; base += len) for (let j = 0; j < len / 2; j++) {

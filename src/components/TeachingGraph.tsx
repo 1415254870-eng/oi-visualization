@@ -40,21 +40,24 @@ export function TeachingStep({ teaching, splitDirections }: { teaching: SceneTea
 
 function VisitOrder({ scene }: { scene: Scene }) {
   const t = useTranslate();
-  const aux = scene.aux!;
-  const queue = aux.layout === 'queue';
-  const route = scene.traversal!.order;
+  const search = scene.flow?.search;
+  const queue = search ? search.mode === 'BFS' : scene.aux?.layout === 'queue';
+  const route = search?.seen ?? scene.traversal!.order;
+  const label = search ? (queue ? 'BFS 队列' : 'DFS 调用栈') : scene.aux!.label;
+  const slots = search ? search.pending.map(id => ({id, state: id === search.current ? 'active'
+    : id === search.probe?.[1] ? 'insert' : 'default'})) : scene.aux!.nodes;
   return <div className="visit-order">
-    <div aria-label={t(aux.label)}>
-      <span className="visit-label">{t(aux.label)}</span>
+    <div aria-label={t(label)}>
+      <span className="visit-label">{t(label)}</span>
       <span className="visit-direction">{t(queue ? '队头' : '栈底')}</span>
       <div className="visit-slots">
-        {aux.nodes.map(n => <b key={n.id} data-state={n.state}>{scene.nodes.find(v => v.id === n.id)?.value}</b>)}
-        {!aux.nodes.length && <span>{t(queue ? '空队列' : '调用栈为空')}</span>}
+        {slots.map(n => <b key={n.id} data-state={n.state}>{scene.nodes.find(v => v.id === n.id)?.value}</b>)}
+        {!slots.length && <span>{t(queue ? '空队列' : '调用栈为空')}</span>}
       </div>
       <span className="visit-direction">{t(queue ? '队尾' : '栈顶')}</span>
     </div>
     <div>
-      <span className="visit-label">{t('访问顺序')}</span>
+      <span className="visit-label">{t(search ? '发现顺序' : '访问顺序')}</span>
       <div className="visit-sequence">{route.length ? route.map((v, i) =>
         <span key={v}>{i > 0 && <i>→</i>}<b>{v}</b></span>) : t('尚未访问')}</div>
     </div>
@@ -107,8 +110,9 @@ function NetworkSvg({ scene, actual }: { scene: Scene; actual: boolean }) {
     const back = reroute !== undefined && reroute >= 0;
     const pathIndex = back ? reroute : attempt;
     const trying = pathIndex !== undefined && pathIndex >= 0;
-    const state: EdgeState = cut ? 'candidate' : actual ? changed ? 'tree' : 'default'
-      : reverse ? 'tree' : probing ? focus.action === 'skip' ? 'candidate' : 'active'
+    const probe = flow?.search?.probe;
+    const state: EdgeState = cut || (probe && probe[0] === e.from && probe[1] === e.to) ? 'candidate' : actual ? changed ? 'tree' : 'default'
+      : reverse ? flow?.search ? 'default' : 'tree' : probing ? focus.action === 'skip' ? 'candidate' : 'active'
       : e.state === 'reject' ? 'default' : e.state ?? 'default';
     const directed = !!e.directed || trying || !!probing;
     const swap = back || (probing && focus.from === e.to);
@@ -154,10 +158,10 @@ function NetworkSvg({ scene, actual }: { scene: Scene; actual: boolean }) {
     })}
     {nodes.map((n, i) => {
       const p = points[n.id];
-      const hot = n.id === traversal?.current || i === matrix?.k || flow?.reachable?.includes(n.id);
+      const hot = n.id === traversal?.current || n.id === flow?.search?.current || i === matrix?.k || flow?.reachable?.includes(n.id);
       const paired = matching && edges.some(e => e.state === 'tree' && (e.from === n.id || e.to === n.id));
       const inspect = focus && n.id === (focus.action === 'return' ? focus.from : focus.to);
-      const state: EdgeState = hot ? 'active' : inspect ? 'candidate' : paired || (traversal && n.state === 'visited') ? 'tree'
+      const state: EdgeState = hot ? 'active' : inspect ? 'candidate' : paired || flow?.search?.seen.includes(n.id) || (traversal && n.state === 'visited') ? 'tree'
         : n.state === 'active' || i === matrix?.i ? 'active' : i === matrix?.j ? 'candidate' : 'default';
       return <g key={n.id} className="network-node" data-node={n.value} data-state={state} transform={`translate(${p.x} ${p.y})`}>
         {(hot || inspect) && <circle r="26" fill={ink[state]} opacity=".13"/>}
@@ -174,7 +178,7 @@ function NetworkSvg({ scene, actual }: { scene: Scene; actual: boolean }) {
 export function TeachingNetwork({ scene, actual }: { scene: Scene; actual: boolean }) {
   return <div className={'network-board' + (scene.distanceMatrix ? ' with-matrix' : '')}>
     <NetworkSvg scene={scene} actual={actual} />
-    {scene.traversal && <VisitOrder scene={scene} />}
+    {(scene.traversal || scene.flow?.search) && <VisitOrder scene={scene} />}
     {scene.distanceMatrix && <GraphDetails scene={scene}/>}
   </div>;
 }

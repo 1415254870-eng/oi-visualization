@@ -24,7 +24,7 @@ test('最大流先标出瓶颈，再显示正反向余量如何变化', async ({
   const guide = workbench.locator('.teaching-step');
   const next = page.locator('.col-center > .controls-panel').getByTitle('下一步 (→)');
   const prev = page.locator('.col-center > .controls-panel').getByTitle('上一步 (←)');
-  await next.click();
+  await workbench.getByRole('button', { name: /跳到下一条增广路/ }).click();
   await expect(guide).toContainText('s → a → t');
   await expect(guide).toContainText('本轮最多可送');
   await next.click();
