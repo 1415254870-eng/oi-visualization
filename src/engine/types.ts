@@ -90,6 +90,16 @@ export type SceneFft = { order: number[]; input: number[]; values: Phasor[]; pro
   | { kind: 'spectrum'; magnitudes: number[] });
 
 export interface Scene {
+  merge?: {
+    original?: number[]; // 多路归并保留分段前的输入，普通归并直接展示实时主数组
+    start: number;
+    end: number;
+    ends: number[]; // 各段的末尾下标，含端点
+    heads?: number[];
+    target?: number;
+    from?: number;
+    copy?: number;
+  };
   kind: SceneKind;
   nodes: SceneNode[]; // 数组顺序即从左到右的排列顺序
   pointers?: ScenePointer[];

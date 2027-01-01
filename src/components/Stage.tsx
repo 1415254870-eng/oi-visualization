@@ -4,6 +4,7 @@ import type { EdgeState, ListLink, NodeState, Scene, SceneEdge } from '../engine
 import { layoutGraph, layoutTree, type LayoutPoint } from '../engine/layout';
 import { GraphDetails } from './GraphDetails';
 import { PlaneSvg, TeachingLegend, TeachingNetwork, TeachingStep } from './TeachingGraph';
+import { MergeDiagram } from './MergeDiagram';
 import { DpTable } from './DpTable';
 import { DftDiagram } from './DftDiagram';
 import { FftButterfly } from './FftButterfly';
@@ -151,7 +152,8 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
           })),
         } : scene.teaching} splitDirections={!!scene.flow?.sent && !actual} />}
         <div className={'stage-canvas' + (scene.teaching ? ' teaching-canvas' : '')} ref={canvasRef} onScroll={syncHint}>
-          {scene.dpTable ? <DpTable table={scene.dpTable} nodes={scene.nodes} />
+          {scene.merge ? <MergeDiagram scene={scene} data={scene.merge} />
+            : scene.dpTable ? <DpTable table={scene.dpTable} nodes={scene.nodes} />
             : scene.dft ? <DftDiagram data={scene.dft} nodes={scene.nodes} onSeek={onSeek}/>
             : scene.fft ? <FftButterfly data={scene.fft} onSeek={onSeek} />
             : scene.traversal || scene.distanceMatrix || scene.flow || scene.matching ? <TeachingNetwork scene={scene} actual={showActual} />
@@ -206,7 +208,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
             scene.layout === 'stack' || scene.layout === 'call-stack' ? <StackSvg scene={scene} /> :
               scene.layout === 'ring-queue' ? <RingQueueSvg scene={scene} /> : <LinearSvg scene={scene} />}
         </div>
-      {scene.aux && !scene.aux.layout && (
+      {scene.aux && !scene.merge && !scene.aux.layout && (
         <div className="aux-wrap">
           <span className="aux-label">{t(scene.aux.label)}</span>
           <div className="aux-row">
@@ -244,7 +246,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
           <span className="legend-item"><i style={{ background: COLOR.compare.fill, borderColor: COLOR.compare.stroke }} />{t('正在比较')}</span>
           <span className="legend-item"><i style={{ background: COLOR.delete.fill, borderColor: COLOR.delete.stroke }} />{t('失配')}</span>
           <span className="legend-item"><i style={{ background: COLOR.found.fill, borderColor: COLOR.found.stroke }} />{t(phase === '完成' ? '匹配起点' : '已匹配字符')}</span>
-        </> : scene.dpTable ? null : showActual && !scene.flow?.search ? <TeachingLegend items={[{ state: 'tree', label: '已有流量' }, { state: 'default', label: '暂未送流' },
+        </> : scene.dpTable || scene.merge ? null : showActual && !scene.flow?.search ? <TeachingLegend items={[{ state: 'tree', label: '已有流量' }, { state: 'default', label: '暂未送流' },
           ...(scene.flow?.reachable ? [{ state: 'candidate' as const, label: '已用满的出口' }] : [])]} />
         : scene.traversal ? <TeachingLegend items={[
           { state: 'active', label: scene.aux?.layout === 'queue' ? '当前扩展' : '当前调用' },

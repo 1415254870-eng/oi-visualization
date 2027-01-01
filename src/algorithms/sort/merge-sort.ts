@@ -26,11 +26,11 @@ export const mergeSort: AlgorithmMeta = {
       { text: '    if (A[i] <= A[j]) {' },
       { text: '      B[t++] = A[i++];', anchor: 'writeAux' },
       { text: '    } else {' },
-      { text: '      B[t++] = A[j++];' },
+      { text: '      B[t++] = A[j++];', anchor: 'writeRight' },
       { text: '    }' },
       { text: '  }' },
-      { text: '  while (i <= mid) B[t++] = A[i++];' },
-      { text: '  while (j <= r) B[t++] = A[j++];' },
+      { text: '  while (i <= mid) B[t++] = A[i++];', anchor: 'tailLeft' },
+      { text: '  while (j <= r) B[t++] = A[j++];', anchor: 'tailRight' },
       { text: '  for (int x = l; x <= r; x++) A[x] = B[x];', anchor: 'copyBack' },
       { text: '}', anchor: 'ret' },
       { text: '// 排序结束', anchor: 'done' },
@@ -42,25 +42,25 @@ export const mergeSort: AlgorithmMeta = {
       { text: '    mid = (l + r) // 2', anchor: 'split' },
       { text: '    merge_sort(A, l, mid)' },
       { text: '    merge_sort(A, mid + 1, r)' },
-      { text: '    B = A[l:r + 1]  # 辅助数组', anchor: 'merge' },
+      { text: '    B = [None] * (r + 1)  # 辅助数组', anchor: 'merge' },
       { text: '    i, j, t = l, mid + 1, l' },
       { text: '    while i <= mid and j <= r:', anchor: 'cmp' },
       { text: '        if A[i] <= A[j]:' },
-      { text: '            B[t - l] = A[i]', anchor: 'writeAux' },
+      { text: '            B[t] = A[i]', anchor: 'writeAux' },
       { text: '            i += 1' },
       { text: '        else:' },
-      { text: '            B[t - l] = A[j]' },
+      { text: '            B[t] = A[j]', anchor: 'writeRight' },
       { text: '            j += 1' },
       { text: '        t += 1' },
       { text: '    while i <= mid:' },
-      { text: '        B[t - l] = A[i]' },
+      { text: '        B[t] = A[i]', anchor: 'tailLeft' },
       { text: '        i += 1' },
       { text: '        t += 1' },
       { text: '    while j <= r:' },
-      { text: '        B[t - l] = A[j]' },
+      { text: '        B[t] = A[j]', anchor: 'tailRight' },
       { text: '        j += 1' },
       { text: '        t += 1' },
-      { text: '    A[l:r + 1] = B', anchor: 'copyBack' },
+      { text: '    A[l:r + 1] = B[l:r + 1]', anchor: 'copyBack' },
       { text: '    # 本层返回', anchor: 'ret' },
       { text: '# 排序完成', anchor: 'done' },
     ],
@@ -101,6 +101,7 @@ export const mergeSort: AlgorithmMeta = {
     let comparisons = 0;
     let mainWrites = 0;
     let auxiliaryWrites = 0;
+    let i = 0, j = 0, t = 0;
     let allSorted = false;
 
     const push = (
@@ -117,19 +118,31 @@ export const mergeSort: AlgorithmMeta = {
       const auxNodes = auxIds.map((id, i) =>
         node(id, auxVal[i] === null ? '' : String(auxVal[i]), auxVal[i] === null ? 'default' : 'insert'),
       );
+      const writing = ['writeAux', 'writeRight', 'tailLeft', 'tailRight'].includes(anchor);
+      const merging = writing || anchor === 'merge' || anchor === 'cmp';
+      const index = Number(Object.keys(states)[0]);
       const written = auxVal.filter((v) => v !== null).length;
       emit(anchor,
         phase,
         {
           ...arrayScene(mainNodes, [], n, `当前区间 [${info.l}, ${info.r}]`),
+          merge: {
+            start: info.l, end: info.r,
+            ends: info.mid < 0 || anchor === 'ret' || anchor === 'copyBack' ? [info.r] : [info.mid, info.r],
+            heads: merging ? [i, j] : undefined,
+            target: merging ? t : undefined,
+            from: writing ? index : undefined,
+            copy: anchor === 'copyBack' ? index : undefined,
+          },
           aux: auxStruct('辅助数组', auxNodes),
         },
         {
           当前区间: `[${info.l}, ${info.r}]`,
           左段: info.mid >= 0 ? `[${info.l}, ${info.mid}]` : '—',
           右段: info.mid >= 0 ? `[${info.mid + 1}, ${info.r}]` : '—',
+          ...(merging ? { i: i <= info.mid ? i : '—', j: j <= info.r ? j : '—', t } : {}),
           递归深度: stack.length,
-          辅助数组已写: `${written} / ${n}`,
+          辅助数组已写: `${written} / ${info.r - info.l + 1}`,
         },
         caption,
         stack.length ? [...stack] : undefined,
@@ -137,6 +150,7 @@ export const mergeSort: AlgorithmMeta = {
     };
 
     const ms = (l: number, r: number, stack: string[]): void => {
+      auxVal.fill(null);
       stack.push(`Msort(${l}, ${r})`);
       push('enter', '进入区间', `处理区间 [${l}, ${r}]。`, {}, stack, { l, r, mid: -1 });
       if (l >= r) {
@@ -158,12 +172,12 @@ export const mergeSort: AlgorithmMeta = {
       ms(l, mid, stack);
       ms(mid + 1, r, stack);
 
-      for (let x = 0; x < n; x++) auxVal[x] = null;
+      auxVal.fill(null);
+      i = l;
+      j = mid + 1;
+      t = l;
       push('merge', '开始合并', `两段都已有序，用双指针把它们合并到辅助数组的 ${l} ~ ${r} 位置。`, {}, stack, { l, r, mid });
 
-      let i = l;
-      let j = mid + 1;
-      let t = l;
       while (i <= mid && j <= r) {
         comparisons += 1;
         push(
@@ -184,7 +198,7 @@ export const mergeSort: AlgorithmMeta = {
           const v = arr[j];
           auxVal[t] = v;
           auxiliaryWrites += 1;
-          push('writeAux', '写入辅助数组', `右段 ${v} 更小，写入辅助数组下标 ${t}，j 右移。`, { [j]: 'insert' }, stack, { l, r, mid });
+          push('writeRight', '写入辅助数组', `右段 ${v} 更小，写入辅助数组下标 ${t}，j 右移。`, { [j]: 'insert' }, stack, { l, r, mid });
           j += 1;
         }
         t += 1;
@@ -193,7 +207,7 @@ export const mergeSort: AlgorithmMeta = {
         const v = arr[i];
         auxVal[t] = v;
         auxiliaryWrites += 1;
-        push('writeAux', '搬走剩余元素', `右段已取完，把左段剩余的 ${v} 写入辅助数组下标 ${t}。`, { [i]: 'insert' }, stack, { l, r, mid });
+        push('tailLeft', '搬走剩余元素', `右段已取完，把左段剩余的 ${v} 写入辅助数组下标 ${t}。`, { [i]: 'insert' }, stack, { l, r, mid });
         i += 1;
         t += 1;
       }
@@ -201,7 +215,7 @@ export const mergeSort: AlgorithmMeta = {
         const v = arr[j];
         auxVal[t] = v;
         auxiliaryWrites += 1;
-        push('writeAux', '搬走剩余元素', `左段已取完，把右段剩余的 ${v} 写入辅助数组下标 ${t}。`, { [j]: 'insert' }, stack, { l, r, mid });
+        push('tailRight', '搬走剩余元素', `左段已取完，把右段剩余的 ${v} 写入辅助数组下标 ${t}。`, { [j]: 'insert' }, stack, { l, r, mid });
         j += 1;
         t += 1;
       }
@@ -209,7 +223,7 @@ export const mergeSort: AlgorithmMeta = {
       for (let x = l; x <= r; x++) {
         arr[x] = auxVal[x] as number;
         mainWrites += 1;
-        push('copyBack', '写回主数组', `把辅助数组下标 ${x} 的 ${auxVal[x]} 写回 A[${x}]，区间 [${l}, ${r}] 已有序。`, { [x]: 'insert' }, stack, { l, r, mid });
+        push('copyBack', '写回主数组', `把辅助数组下标 ${x} 的 ${auxVal[x]} 写回 A[${x}]。`, { [x]: 'insert' }, stack, { l, r, mid });
       }
 
       stack.pop();

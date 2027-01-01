@@ -1,0 +1,38 @@
+.merge-view { container-type: inline-size; padding: 4px; color: var(--text); font-variant-numeric: tabular-nums; }
+.stage:fullscreen .merge-view { width: 700px; }
+.merge-label, .merge-label span { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; }
+.merge-label { justify-content: space-between; font-size: clamp(12px, 3cqw, 14px); margin-bottom: 9px; }
+.merge-label:last-child { margin: 30px 0 0; color: var(--ok); }
+.merge-label b { color: var(--run); }
+.merge-row { display: flex; justify-content: center; }
+.merge-view > .merge-row { margin-bottom: 36px; }
+.merge-track { margin: 34px auto 0; }
+.merge-cell {
+  flex: 1; min-width: 0; max-width: 58px; margin: 0 min(.4cqw, 2px);
+  position: relative; height: 38px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg); display: grid; place-items: center;
+  font: 650 clamp(10px, 3.2cqw, 17px) system-ui; letter-spacing: -.04em;
+}
+.merge-view .run-0 { --run: var(--accent); }
+.merge-view .run-1 { --run: #bc580b; }
+.merge-view .run-2 { --run: #8b50d2; }
+.merge-cell[class*="run-"] { border-color: var(--run); background: color-mix(in srgb, var(--run) 8%, var(--bg)); }
+.merge-cell small, .merge-cell em { position: absolute; top: 100%; font: 500 12px/24px system-ui; white-space: nowrap; color: var(--muted); }
+.merge-cell em { top: auto; bottom: 100%; }
+.merge-cell.head { background: var(--run); color: white; }
+.merge-cell.head em, .merge-cell.selected small { color: var(--run, var(--ok)); font-size: 14px; font-weight: 750; }
+.merge-cell.faded { opacity: .35; }
+.merge-cell.outside { color: var(--muted); background: var(--surface-2); }
+.merge-cell.written { background: var(--ok-soft); border-color: var(--ok); color: var(--ok); }
+.merge-cell.written.current { background: var(--ok); color: white; box-shadow: 0 0 0 2px var(--ok); }
+.merge-cell.written.current small { color: var(--ok); font-weight: 750; }
+.merge-cell.buffer { border-style: dashed; border-color: var(--faint); }
+.merge-cell.filled { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); }
+.merge-cell.selected { box-shadow: 0 0 0 2px var(--ok); }
+.merge-cell.buffer.selected { background: var(--ok); color: white; }
+.merge-gap { height: 44px; color: var(--ok); }
+.stage-canvas .merge-gap svg, .stage:fullscreen .stage-canvas .merge-gap svg { min-width: 0; height: 44px; }
+@media (prefers-reduced-motion: no-preference) {
+  .merge-gap line { stroke-dasharray: 1; animation: merge-write .28s ease-out; }
+  @keyframes merge-write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}
