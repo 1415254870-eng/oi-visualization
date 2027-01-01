@@ -72,6 +72,12 @@ export interface SceneTeaching {
 export interface PlanePoint { x: number; y: number; }
 
 export interface ScenePlane {
+  polar?: {
+    pivot: string;
+    rows: { id: string; degrees: number; distance2: number }[];
+    current?: string;
+    sweep?: boolean;
+  };
   coordinates: Record<string, PlanePoint>;
   boxes?: { from: string; to: string; state: EdgeState }[];
   intersection?: PlanePoint;

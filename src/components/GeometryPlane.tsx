@@ -59,9 +59,9 @@ function turnGuide(a: PlanePoint, b: PlanePoint, c: PlanePoint, pivot: PlanePoin
   </g>;
 }
 
-export function PlaneSvg({ scene, plane }: { scene: Scene; plane: ScenePlane }) {
+export function PlaneSvg({ scene, plane, onSeek }: { scene: Scene; plane: ScenePlane; onSeek?: (index: number) => void }) {
   const marker = useId(), t = useTranslate();
-  const { coordinates: points, intersection, boxes } = plane;
+  const { coordinates: points, intersection, boxes, polar } = plane;
   const edges = scene.edges ?? [];
   const coords = Object.values(points), xs = coords.map(p => p.x), ys = coords.map(p => p.y);
   const span = Math.max(1, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
@@ -113,12 +113,36 @@ export function PlaneSvg({ scene, plane }: { scene: Scene; plane: ScenePlane }) 
   }
   const guide = turn && base && next && !showComponents
     ? turnGuide(at[base.from], at[base.to], at[next.to], at[next.from], marker, occupied) : null;
+  const origin = polar && at[polar.pivot];
+  const target = polar?.sweep && polar.current ? at[polar.current] : undefined;
+  let rays = null;
+  if (polar && origin && target) {
+    const {x,y} = origin;
+    const r = Math.min(36, W - x - 9, Math.hypot(target.x-x, target.y-y)*.75);
+    const theta = Math.atan2(y-target.y, target.x-x);
+    const arc = `M${x+r} ${y} A${r} ${r} 0 0 0 ${x+r*Math.cos(theta)} ${y-r*Math.sin(theta)}`;
+    const end = Math.min(W-8, x+95);
+    occupied.push({x:(x+end)/2, y, w:end-x, h:10}, {x, y:y-r/2, w:2*r, h:r});
+    rays = <g className="polar-sweep" key={polar.current}>
+      {polar.rows.map(row => <line key={row.id} x1={x} y1={y} x2={at[row.id].x} y2={at[row.id].y}
+        stroke="#99aed0" strokeWidth="1.6" strokeDasharray="4 3"/>)}
+      <path d={`M${x} ${y} H${end}`} stroke={blue} strokeWidth="2" markerEnd={`url(#${marker}-active)`}/>
+      {theta > 0 && <g className="geometry-turn">
+        <path d={`${arc} L${x} ${y} Z`} fill={amber} opacity=".13"/>
+        <path d={arc} stroke={amber} strokeWidth="2" fill="none" pathLength={1}
+          markerEnd={r*theta > 14 ? `url(#${marker}-candidate)` : undefined}/>
+      </g>}
+      <line className="geometry-edge" pathLength="1" x1={x} y1={y} x2={target.x} y2={target.y} stroke={amber} strokeWidth="3"/>
+    </g>;
+  }
   const labels = [...groups.values()].map(group => {
     const id = group[0].id, p = at[id], active = group.some(n => focus.has(n.id));
     const name = group.map(n => n.value).join('/');
     let note = group[0].label ?? '', tone = retained.has(id) ? green : group[0].state === 'compare' ? amber : ink;
     if (base && [base.from, base.to].includes(id)) tone = blue;
     else if (next && [next.from, next.to].includes(id)) tone = amber;
+    if (polar?.sweep && id === polar.pivot) tone = blue;
+    if (polar?.sweep && id === polar.current) tone = amber;
     if (reference && active) {
       const a = points[reference.from], b = points[reference.to], side = det(a, b, points[id]);
       note = t(a.x === b.x && a.y === b.y ? '零向量' : side > 0 ? '左侧 +' : side < 0 ? '右侧 −' : '共线 0');
@@ -150,7 +174,7 @@ export function PlaneSvg({ scene, plane }: { scene: Scene; plane: ScenePlane }) 
     }
   }
 
-  return <svg className="teaching-plane" role="img" aria-label={t('平面坐标图')} viewBox={`0 0 ${W} ${H}`} width={W}>
+  return <><svg className="teaching-plane" role="img" aria-label={t('平面坐标图')} viewBox={`0 0 ${W} ${H}`} width={W}>
     <defs>
       <pattern id={`${marker}-grid`} x={ox} y={oy} width={grid} height={grid} patternUnits="userSpaceOnUse">
         <path d={`M${grid} 0H0V${grid}`} fill="none" stroke="#DFE8F5" strokeWidth="1.5" />
@@ -167,6 +191,7 @@ export function PlaneSvg({ scene, plane }: { scene: Scene; plane: ScenePlane }) 
       <text x={W - 10} y={oy + 5}>x</text><text x={ox} y={13}>y</text>
       <g className="geometry-ticks">{ticks}</g>
     </g>
+    {rays}
     {closed && <polygon points={boundary.map(e => `${at[e.from].x},${at[e.from].y}`).join(' ')} fill={green} fillOpacity=".12" />}
     {boxes?.map(box => {
       const a = at[box.from], b = at[box.to];
@@ -210,5 +235,24 @@ export function PlaneSvg({ scene, plane }: { scene: Scene; plane: ScenePlane }) 
       <circle cx={hit.x} cy={hit.y} r="7"
         fill={green} stroke="white" strokeWidth="2"><title>{t('交点')}</title></circle>
     </g>}
-  </svg>;
+  </svg>
+  {polar && <div className="polar-order">
+    <div className="polar-heading">
+      <strong>{t('极角升序')} · {t('基准点')} {polar.pivot}</strong>
+      {onSeek && <span>{t('点击点名回看射线')}</span>}
+    </div>
+    <table aria-label={t('极角排序')}>
+      <tbody>
+        <tr><th scope="row">{t('扫描顺序')}</th>{polar.rows.map(({id},i) =>
+          <th key={id} scope="col" data-current={polar.current === id}>
+            {onSeek ? <button type="button" onClick={() => onSeek(i+1)}>{id}</button> : id}
+          </th>)}</tr>
+        <tr><th scope="row">{t('极角')}</th>{polar.rows.map(row =>
+          <td key={row.id} data-current={polar.current === row.id}>{row.degrees}°</td>)}</tr>
+        <tr><th scope="row">{t('距离平方')}</th>{polar.rows.map(row =>
+          <td key={row.id} data-current={polar.current === row.id}>{row.distance2}</td>)}</tr>
+      </tbody>
+    </table>
+  </div>}
+  </>;
 }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 // 直接枚举每段的真前缀与真后缀，不依赖 KMP 的回退递推。
 function referenceNext(pattern) {
-  return Array.from(pattern, (_, end) => {
+  return Array.from({ length: pattern.length + 1 }, (_, end) => {
     if (end === 0) return -1;
     const prefix = pattern.slice(0, end);
     for (let len = end - 1; len > 0; len--) {
@@ -19,6 +19,11 @@ function checkTrace(text, pattern, trace) {
   let previous;
   let building = true;
   let compared = 0;
+  const hits = [];
+  const expected = [];
+  for (let pos = 0; pos + pattern.length <= text.length; pos++) {
+    if (text.startsWith(pattern, pos)) expected.push(String(pos));
+  }
   for (const [index, { anchor, scene, vars: { i, j, 比较次数 } }] of trace.entries()) {
     const at = '第 ' + (index + 1) + ' 步 (' + anchor + ') ';
     const expect = (expectedAnchor, expectedI, expectedJ) => {
@@ -48,21 +53,28 @@ function checkTrace(text, pattern, trace) {
       const { i: a, j: b } = previous.vars;
       if (previous.anchor === 'nextDone') {
         expect('kmpInit', 0, 0);
-      } else if (previous.anchor === 'kmpInit' || previous.anchor === 'kmpBack') {
-        expect(a === text.length ? 'kmpFail' : 'kmpCmp', a, b);
+      } else if (previous.anchor === 'kmpFound') {
+        expect(a === text.length ? 'kmpDone' : 'kmpResume', a, next[pattern.length]);
+      } else if (['kmpInit', 'kmpBack', 'kmpResume'].includes(previous.anchor)) {
+        expect('kmpCmp', a, b);
       } else if (previous.anchor === 'kmpCmp') {
         if (b >= 0 && text[a] !== pattern[b]) {
           expect('kmpBack', a, next[b]);
         } else if (b === pattern.length - 1) {
-          expect('kmpFound', a, b);
+          expect('kmpFound', a + 1, pattern.length);
+          const start = a + 1 - pattern.length;
+          hits.push(String(start));
+          assert.deepEqual(scene.nodes.filter(n => n.state === 'found').map(n => n.id),
+            Array.from(pattern, (_, x) => 's' + (start + x)), at + '匹配区间高亮不符');
         } else {
-          expect(a + 1 === text.length ? 'kmpFail' : 'kmpCmp', a + 1, b + 1);
+          expect(a + 1 === text.length ? 'kmpDone' : 'kmpCmp', a + 1, b + 1);
         }
       } else {
         assert.fail(at + '匹配结束后不应再有步骤');
       }
       if (anchor === 'kmpCmp' && j >= 0) compared++;
       assert.equal(比较次数, compared, at + '字符比较次数不符');
+      assert.deepEqual(scene.output.values, hits, at + '起点列表错误');
     }
     const values = scene.aux?.nodes.map(({ value }) => value);
     const table = finishedTable.map((value, slot) => slot < written ? value : '·');
@@ -70,16 +82,22 @@ function checkTrace(text, pattern, trace) {
     previous = trace[index];
   }
 
-  const hit = text.indexOf(pattern);
-  assert.equal(previous?.anchor, hit < 0 ? 'kmpFail' : 'kmpFound', '匹配结果不符');
+  assert.equal(previous?.anchor, 'kmpDone');
+  assert.deepEqual(hits, expected, '匹配结果不符');
   assert.deepEqual(previous.scene.nodes.filter(({ state }) => state === 'found').map(({ id }) => id),
-    hit < 0 ? [] : Array.from(pattern, (_, i) => 's' + (hit + i)), '首次匹配高亮位置不符');
+    expected.map(i => 's' + i), '起点高亮位置不符');
 }
 
 export function checkKmpNext(algorithms) {
   const algo = algorithms.find(({ slug }) => slug === 'string/kmp');
   if (!algo) return ['KMP 算法未注册'];
   const cases = [
+    ['aaaaa', 'aaa'],
+    ['ababa', 'aba'],
+    ['aaaaaaaaaaaaa', 'a'],
+    ['abcabcx', 'abc'],
+    ['abababx', 'abab'],
+    ['abc', 'abc'],
     ['aaaabaaaaa', 'aaaaa'],    // 多次非零回退，最终命中
     ['ababxabababa', 'ababa'], // 重叠的真前后缀
     ['abcxabcde', 'abcde'],    // 无公共真前后缀

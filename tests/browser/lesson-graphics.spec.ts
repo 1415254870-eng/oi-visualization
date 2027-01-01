@@ -94,6 +94,21 @@ test('跳到新的访问事件、跳过已访问的邻居和回溯均同步恢�
   await expect(page.locator('.visit-slots b')).toHaveText(['A', 'B', 'D']);
 });
 
+test('凸包极角同向时按距离排序，扫描后可回看射线', async ({page}) => {
+  await page.goto('/#/algo/geometry/hull?input=0,0,4,0,4,4,0,4,2,0,2,2&step=1');
+  const table = page.locator('.polar-order');
+  await expect(table.locator('button')).toHaveText(['E','B','F','C','D']);
+  await expect(table.locator('tr').nth(1).locator('td')).toHaveText(['0°','0°','45°','45°','90°']);
+  await expect(table.locator('tr').nth(2).locator('td')).toHaveText(['4','16','8','32','16']);
+  await controls(page).getByTitle('跳到结尾 (End)').click();
+  await expect(page.locator('.teaching-step')).toContainText('A → B → C → D');
+  await table.getByRole('button', { name: 'F', exact: true }).click();
+  await expect(page.locator('.polar-sweep .geometry-turn')).toBeVisible();
+  await expect(table.locator('th[data-current=true]')).toHaveText('F');
+  await controls(page).getByTitle('上一步 (←)').click();
+  await expect(table.locator('th[data-current=true]')).toHaveText('B');
+});
+
 test('几何转角、交点、FFT 重排及频谱能在画布内查看', async ({ page }) => {
   for (const [slug, selector] of [
     ['geometry/hull?input=0,0,2,0,2,2,0,2,1,1&step=6', '.geometry-turn'],

@@ -40,6 +40,14 @@ try {
  assert.equal(hull.scene.teaching.facts[1].value,'F');
  assert.equal(last('geometry/hull',[0,0,3,4,6,8]).vars.周长,'20.00');
  assert.equal(last('geometry/hull',[1,1,1,1,1,1]).vars.周长,0);
+ const graham = getAlgorithm('geometry/hull').generate([4,1,2,4,1,1,1,4,1,2,2,1]);
+ const sweep = graham.filter(s => s.phase === '极角排序');
+ assert.equal(sweep[0].scene.plane.polar.pivot, 'C');
+ assert.deepEqual(sweep.map(s => s.vars.当前点), ['F','A','B','E','D']);
+ assert.deepEqual(sweep.map(s => s.vars.距离平方), [1,9,10,1,9]);
+ assert.deepEqual(graham.at(-1).vars, {顶点数:4, 边上共线点:'E、F', 内部点数:0, 周长:(7 + Math.sqrt(13)).toFixed(2)});
+ const left = getAlgorithm('geometry/hull').generate([3,0,0,3,-1,2,3,0]);
+ assert.deepEqual(left[1].scene.plane.polar.rows.map(row => row.degrees), [135,153.43]);
  assert.equal(last('dp/matrix-chain',Array(7).fill(99)).scene.nodes[5].value,String(5*99**3));
  assert.equal(last('dp/lcs-numbers',[1,2,1]).scene.nodes.at(-1).value,'1');
  assert.equal(last('dp/optimal-bst',[0,0,0]).scene.nodes[2].value,'0');

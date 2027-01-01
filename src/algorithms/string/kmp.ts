@@ -4,7 +4,7 @@ import { decodeMatchInput, STRING_MATCH_INPUT as SPEC, validateInput } from '../
 import { auxStruct, gridScene, node, stringMatchScene } from '../../engine/scene';
 
 /** 输入约定：第 1 个数是模式串长度 m，接着是主串字符，最后 m 个数是模式串；1–26 映射为 a–z。 */
-const FALLBACK = [5, 1, 2, 1, 2, 1, 2, 3, 1, 2, 1, 2, 1, 2, 3];
+const FALLBACK = [5, 1, 2, 1, 2, 24, 1, 2, 1, 2, 1, 2, 1, 1, 2, 1, 2, 1];
 const show = (v: number | null): string | number => (v === null ? '·' : v);
 
 export const kmpMatch: AlgorithmMeta = {
@@ -12,19 +12,19 @@ export const kmpMatch: AlgorithmMeta = {
   title: '串 · KMP 模式匹配',
   chapter: '第 4 章 串',
   category: 'ch4',
-  summary: '失配时 j 跳到 next[j]，主串指针不回退。',
-  complexity: { time: 'O(n+m)', space: 'O(m)', extra: 'next 数组占 m 个单元' },
+  summary: '记录所有匹配的起始下标，包括重叠匹配。主串指针不回退。',
+  complexity: { time: 'O(n+m)', space: 'O(m)', extra: 'next 数组有 m+1 项，另用 O(k) 空间保存 k 个起点' },
   difficulty: '进阶',
   inputHint: '直接输入连续小写英文字母。主串 2–13 个字符，模式串 1–5 个字符。',
-  defaultInput: [5, 1, 2, 1, 2, 1, 2, 3, 1, 2, 1, 2, 1, 2, 3],
+  defaultInput: FALLBACK,
   input: SPEC,
   code: {
     cpp: [
-      { text: '#include <iostream>' },
+      { text: '#include <vector>' },
       { text: 'void GetNext(char T[], int m, int next[]) {' },
       { text: '  int i = 0, j = -1;' },
       { text: '  next[0] = -1;', anchor: 'initNext' },
-      { text: '  while (i < m - 1) {' },
+      { text: '  while (i < m) {' },
       { text: '    if (j == -1 || T[i] == T[j]) {', anchor: 'nextCmp' },
       { text: '      i++; j++; next[i] = j;', anchor: 'nextSet' },
       { text: '    } else {' },
@@ -33,23 +33,28 @@ export const kmpMatch: AlgorithmMeta = {
       { text: '  }' },
       { text: '}' },
       { text: '// next 数组求完，进入匹配阶段', anchor: 'nextDone' },
-      { text: 'int KMP(char S[], char T[], int n, int m, int next[]) {' },
+      { text: 'std::vector<int> KMP(char S[], char T[], int n, int m) {' },
+      { text: '  std::vector<int> next(m + 1), ans;' },
+      { text: '  GetNext(T, m, next.data());' },
       { text: '  int i = 0, j = 0;', anchor: 'kmpInit' },
-      { text: '  while (i < n && j < m) {', anchor: 'kmpCmp' },
-      { text: '    if (j == -1 || S[i] == T[j]) { i++; j++; }' },
+      { text: '  while (i < n) {' },
+      { text: '    if (j == -1 || S[i] == T[j]) { i++; j++; }', anchor: 'kmpCmp' },
       { text: '    else j = next[j];', anchor: 'kmpBack' },
+      { text: '    if (j == m) {' },
+      { text: '      ans.push_back(i - m);', anchor: 'kmpFound' },
+      { text: '      j = next[m];', anchor: 'kmpResume' },
+      { text: '    }' },
       { text: '  }' },
-      { text: '  if (j >= m) return i - j;', anchor: 'kmpFound' },
-      { text: '  return -1;', anchor: 'kmpFail' },
+      { text: '  return ans;', anchor: 'kmpDone' },
       { text: '}' },
     ],
     python: [
       { text: 'def get_next(t):' },
       { text: '    m = len(t)' },
-      { text: '    nxt = [-1] * m' },
+      { text: '    nxt = [-1] * (m + 1)' },
       { text: '    i, j = 0, -1' },
       { text: '    nxt[0] = -1', anchor: 'initNext' },
-      { text: '    while i < m - 1:' },
+      { text: '    while i < m:' },
       { text: '        if j == -1 or t[i] == t[j]:', anchor: 'nextCmp' },
       { text: '            i += 1' },
       { text: '            j += 1' },
@@ -58,18 +63,20 @@ export const kmpMatch: AlgorithmMeta = {
       { text: '            j = nxt[j]', anchor: 'nextBack' },
       { text: '    return nxt' },
       { text: '# next 数组求完，进入匹配阶段', anchor: 'nextDone' },
-      { text: 'def kmp(s, t, nxt):' },
+      { text: 'def kmp(s, t):' },
+      { text: '    nxt, ans = get_next(t), []' },
       { text: '    i = 0', anchor: 'kmpInit' },
       { text: '    j = 0' },
-      { text: '    while i < len(s) and j < len(t):', anchor: 'kmpCmp' },
-      { text: '        if j == -1 or s[i] == t[j]:' },
+      { text: '    while i < len(s):' },
+      { text: '        if j == -1 or s[i] == t[j]:', anchor: 'kmpCmp' },
       { text: '            i += 1' },
       { text: '            j += 1' },
       { text: '        else:' },
       { text: '            j = nxt[j]', anchor: 'kmpBack' },
-      { text: '    if j >= len(t):' },
-      { text: '        return i - j', anchor: 'kmpFound' },
-      { text: '    return -1', anchor: 'kmpFail' },
+      { text: '        if j == len(t):' },
+      { text: '            ans.append(i - len(t))', anchor: 'kmpFound' },
+      { text: '            j = nxt[len(t)]', anchor: 'kmpResume' },
+      { text: '    return ans', anchor: 'kmpDone' },
     ],
   },
   doc: [
@@ -89,6 +96,7 @@ export const kmpMatch: AlgorithmMeta = {
         'next[j] 的定义：T[0..j-1] 的最长相等真前缀与真后缀的长度（教材约定 next[0] = -1）',
         'j = next[j] 的物理含义：模式串右移 j - next[j] 位，前缀已经和主串对应位置重合',
         'j == -1 时表示模式串已退无可退，此时 i 前进一位、j 归 0',
+        '完整匹配后记录 i − m，再令 j = next[m]。例如在 ababa 中查找 aba，复用末尾的 a，就能依次找到下标 0 和 2。',
       ],
     },
     {
@@ -108,7 +116,7 @@ export const kmpMatch: AlgorithmMeta = {
   ],
   quiz: [
     { q: 'KMP 失配时主串指针 i 如何变化？', options: ['回退到 i-j+1', '不回退，只改 j', '回退到 0', '每次加 m'], answer: 1, explain: 'KMP 的核心优势就是 i 单调前进，只让 j 跳到 next[j]。' },
-    { q: '模式串 "abcac" 的 next 数组（next[0] = -1）是？', options: ['[-1,0,0,0,1]', '[-1,0,1,2,0]', '[0,1,1,1,2]', '[-1,0,0,1,2]'], answer: 0, explain: '只有前缀 a 与后缀 a 相等，所以 next[4] = 1，其余都是 0。' },
+    { q: '模式串 "abcac" 的 next[0..5] 是？', options: ['[-1,0,0,0,1,0]', '[-1,0,1,2,0,1]', '[0,1,1,1,2,1]', '[-1,0,0,1,2,0]'], answer: 0, explain: 'abca 的最长公共真前后缀是 a，所以 next[4] = 1。abcac 没有公共真前后缀，所以 next[5] = 0。' },
     { q: 'KMP 的总时间复杂度是？', options: ['O(n×m)', 'O(n+m)', 'O(n²)', 'O(m²)'], answer: 1, explain: '求 next 为 O(m)，匹配为 O(n)，相加即 O(n+m)。' },
   ],
   generate: (input) => {
@@ -120,7 +128,7 @@ export const kmpMatch: AlgorithmMeta = {
     const T = [...pattern];
     const m = T.length;
     const n = S.length;
-    const nextArr: (number | null)[] = Array.from({ length: m }, () => null);
+    const nextArr: (number | null)[] = Array.from({ length: m + 1 }, () => null);
 
     const nextAux = (hot: number) =>
       auxStruct(
@@ -129,13 +137,13 @@ export const kmpMatch: AlgorithmMeta = {
           node(`nx${x}`, show(v), x === hot ? 'active' : v === null ? 'default' : 'sorted'),
         ),
         [],
-        m,
+        m + 1,
       );
 
     // ── 第一阶段：求 next。上排 T 本体，下排 T 右移 i-j 位的副本，垂直对齐处即公共前后缀 ──
     const nextPush = (anchor: string, caption: string, a: number, b: number) => {
       const d = Math.max(a - b, 0); // 副本右移量
-      const cols = Math.max(2, 2 * m - 1); // 固定画布宽度：上排不动，只有下排在滑，避免整体缩放抖动
+      const cols = 2 * m; // 固定画布宽度：上排不动，只有下排在滑，避免整体缩放抖动
       const pad = (id: string, count: number) =>
         Array.from({ length: Math.max(count, 0) }, (_, x) => node(`${id}${x}`, '', 'visited'));
 
@@ -150,11 +158,15 @@ export const kmpMatch: AlgorithmMeta = {
       // 上排后缀段 [a-b, a)、下排前缀段 [0, b) 落在同样的列上，形成上下对照
       for (let x = Math.max(a - b, 0); x < a; x++) top[x].state = 'compare';
       for (let x = 0; x < b; x++) bottom[d + x].state = 'sorted';
-      top[a].state = 'active';
-      if (b >= 0) bottom[d + b].state = 'min';
-
-      const pointers: ScenePointer[] = [{ label: 'i', index: a }];
-      if (b >= 0) pointers.push({ label: 'j', index: cols + d + b });
+      const pointers: ScenePointer[] = [];
+      if (a < m) {
+        top[a].state = 'active';
+        pointers.push({ label: 'i', index: a });
+        if (b >= 0) {
+          bottom[d + b].state = 'min';
+          pointers.push({ label: 'j', index: cols + d + b });
+        }
+      }
 
       emit(anchor,
         '求 next',
@@ -186,7 +198,7 @@ export const kmpMatch: AlgorithmMeta = {
       a,
       b,
     );
-    while (a < m - 1) {
+    while (a < m) {
       const eq = b === -1 || T[a] === T[b];
       const d = Math.max(a - b, 0);
       nextPush(
@@ -236,6 +248,7 @@ export const kmpMatch: AlgorithmMeta = {
     let i = 0;
     let j = 0;
     let compares = 0;
+    const starts: number[] = [];
 
     const matchPush = (
       anchor: string,
@@ -243,21 +256,24 @@ export const kmpMatch: AlgorithmMeta = {
       hotS: Record<number, NodeState> = {},
       hotT: Record<number, NodeState> = {},
     ) => {
-      const offset = Math.max(j < 0 ? i + 1 : i - j, 0);
-      const mainNodes = S.map((c, x) => node(`s${x}`, c, hotS[x] ?? 'default'));
+      const done = anchor === 'kmpDone';
+      const offset = done ? (starts.at(-1) ?? 0) : i - j;
+      const mainNodes = S.map((c, x) => node(`s${x}`, c, hotS[x] ?? 'default', String(x)));
       const patternNodes = T.map((c, x) => node(`t${x}`, c, hotT[x] ?? 'default'));
 
       emit(anchor,
-        '匹配',
+        anchor === 'kmpDone' ? '完成' : '匹配',
         {
-          ...stringMatchScene(mainNodes, patternNodes, offset, i, j, `主串 ${main} · 模式串 ${pattern}`),
-          aux: nextAux(j >= 0 ? j : 0),
+          ...stringMatchScene(mainNodes, patternNodes, offset, i, done ? -1 : j, `主串 ${main} · 模式串 ${pattern}`),
+          aux: nextAux(done ? -1 : anchor === 'kmpResume' ? m : j),
+          output: { label: '匹配起点（下标从 0 开始）', values: starts.map(String) },
         },
         {
           i,
           j,
           对齐位置: offset,
           比较次数: compares,
+          匹配次数: starts.length,
         },
         caption,
       );
@@ -267,8 +283,7 @@ export const kmpMatch: AlgorithmMeta = {
       'kmpInit',
       'i = j = 0，两串首位对齐。盯住上排的 i：后面无论怎么失配，它都只往右走、绝不回头。',
     );
-    let hit = false;
-    while (i < n && j < m) {
+    while (i < n) {
       if (j >= 0) compares += 1;
       const eq = j === -1 || S[i] === T[j];
       matchPush(
@@ -280,12 +295,25 @@ export const kmpMatch: AlgorithmMeta = {
         j >= 0 ? { [j]: eq ? 'compare' : 'delete' } : {},
       );
       if (eq) {
-        if (j === m - 1) {
-          hit = true;
-          break;
+        i++;
+        j++;
+        if (j === m) {
+          const start = i - m;
+          starts.push(start);
+          const hit: Record<number, NodeState> = {};
+          for (let x = start; x < i; x++) hit[x] = 'found';
+          matchPush('kmpFound', `第 ${starts.length} 次匹配成功，起点 ${i} − ${m} = ${start}，加入列表。`, hit);
+          j = nextArr[m] as number;
+          if (i < n) {
+            const suffix: Record<number, NodeState> = {};
+            const prefix: Record<number, NodeState> = {};
+            for (let x = 0; x < j; x++) {
+              suffix[i - j + x] = 'sorted';
+              prefix[x] = 'sorted';
+            }
+            matchPush('kmpResume', `j = next[${m}] = ${j}，保留 ${j} 个已匹配字符，从 S[${i}] 继续查找。`, suffix, prefix);
+          }
         }
-        i += 1;
-        j += 1;
       } else {
         const oldJ = j;
         j = nextArr[oldJ] as number;
@@ -296,21 +324,11 @@ export const kmpMatch: AlgorithmMeta = {
       }
     }
 
-    if (hit) {
-      const start = i - j;
-      const states: Record<number, NodeState> = {};
-      for (let x = start; x < start + m; x++) states[x] = 'found';
-      matchPush(
-        'kmpFound',
-        `模式串全部匹配，首次出现位置为 ${start}（主串第 ${start + 1} 位起），全程只比较 ${compares} 次。`,
-        states,
-      );
-    } else {
-      matchPush(
-        'kmpFail',
-        `i 走到主串末尾仍未匹配完模式串，主串中不存在该模式串，共比较 ${compares} 次。`,
-      );
-    }
+    const found: Record<number, NodeState> = {};
+    for (const start of starts) found[start] = 'found';
+    matchPush('kmpDone', starts.length
+      ? `共找到 ${starts.length} 处匹配，起始下标为 ${starts.join('、')}。共比较 ${compares} 次。`
+      : `主串中没有找到模式串，共比较 ${compares} 次。`, found);
     return steps;
   },
 };

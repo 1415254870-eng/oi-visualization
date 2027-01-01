@@ -104,53 +104,81 @@ export function intersectionTrace(input: number[]): TraceStep[] {
 }
 
 export function hullTrace(input: number[]): TraceStep[] {
-  const points = readPoints(input).sort((a, b) => a.x - b.x || a.y - b.y)
-    .filter((p, i, all) => i === 0 || p.x !== all[i - 1].x || p.y !== all[i - 1].y);
+  const unique = new Map<string, Point>();
+  for (const p of readPoints(input)) {
+    if (!unique.has(label(p))) unique.set(label(p), p);
+  }
+  const points = [...unique.values()];
+  const pivot = points.reduce((a, b) => b.y < a.y || (b.y === a.y && b.x < a.x) ? b : a);
   const steps: TraceStep[] = [];
-  const lower: Point[] = [], upper: Point[] = [];
-  const onBoundary = new Set<Point>();
+  const chain = (ps: Point[]) => ps.map(pointName).join(' → ');
+  const boundary = (ps: Point[]) => ps.slice(1).map((p, i) => segment(ps[i], p, 'tree'));
+  const distance2 = (p: Point) => (p.x - pivot.x) ** 2 + (p.y - pivot.y) ** 2;
+  const others = points.filter(p => p !== pivot);
+  step(steps, 0, '选基准点', plane(points, [], [pivot]), `选 ${pivot.id} ${label(pivot)} 为基准点`,
+    '先去重，再选纵坐标最小的点。同高时选最左侧的点。', [],
+    [fact('基准点', pivot.id), fact('排序前', chain(others) || '—')]);
+  if (!others.length) {
+    step(steps, 4, '得结论', plane(points, [], points), '凸包顶点只有一个', '所有输入坐标都重合，去重后只剩一个点。', [], [fact('凸包顶点', chain(points))], {顶点数:1, 周长:0});
+    return steps;
+  }
+
+  // All rays lie in [0, π). Compare exact cross products, never rounded display angles.
+  const ordered = others.sort((a, b) => -cross(pivot, a, b) || distance2(a) - distance2(b));
+  const rows = ordered.map(p => ({
+    id: p.id, distance2: distance2(p),
+    degrees: Number((Math.atan2(p.y - pivot.y, p.x - pivot.x) * 180 / Math.PI).toFixed(2)),
+  }));
+  const polar = { pivot: pivot.id, rows };
+  ordered.forEach((p, i) => {
+    const same = (i > 0 && !cross(pivot, ordered[i-1], p)) ||
+      (i + 1 < ordered.length && !cross(pivot, p, ordered[i+1]));
+    const guides = { polar: { ...polar, current: p.id, sweep: true } };
+    step(steps, 1, '极角排序', plane(points, [], [pivot, p], guides),
+      `第 ${i+1} 个点 · ${p.id} 的极角为 ${rows[i].degrees}°`,
+      same ? '同一条射线上的点按距离从近到远排列。扫描时会弹出较近的共线点。'
+        : '以向右的水平射线为 0°，按逆时针顺序排列。用叉积比较方向，角度仅用于显示。',
+      [{state:'active', label:'水平基准线'}, {state:'candidate', label:'当前射线'}],
+      [fact('基准点', pivot.id), fact('相对坐标', label({x:p.x-pivot.x, y:p.y-pivot.y})), fact('距离平方', rows[i].distance2)],
+      {基准点:pivot.id, 当前点:p.id, 极角:rows[i].degrees, 距离平方:rows[i].distance2});
+  });
+
+  const hull = [pivot];
   const legend: Legend = [
     { state: 'tree', label: '已保留的边界' }, { state: 'active', label: '本次转向的第一段' },
     { state: 'candidate', label: '正在尝试的连接' },
   ];
-  const chain = (points: Point[]) => points.map(pointName).join(' → ') || '空';
-  const boundary = (points: Point[]) => points.slice(1).map((p, i) => segment(points[i], p, 'tree'));
-  const scene = (focus: Point[] = [], extra: SceneEdge[] = []) =>
-    plane(points, [...boundary(lower), ...boundary(upper), ...extra], focus);
-  const facts = () => [fact('下边界', chain(lower)), fact('上边界', chain(upper))];
-  step(steps, 0, '准备', scene(), '把点按从左到右的顺序排列',
-    '横坐标相同时，较低的点排在前面。重复坐标只保留一个点。', legend, [fact('扫描顺序', chain(points))]);
-  if (points.length === 1) {
-    step(steps, 3, '得结论', scene(points), '凸包顶点只有一个', '所有输入坐标都重合，去重后只剩一个点。', [], [fact('凸包顶点', chain(points))], {顶点数:1, 周长:0});
-    return steps;
-  }
-  for (const [line, phase, ordered, boundaryPoints] of [
-    [1, '构造下边界', points, lower], [2, '构造上边界', [...points].reverse(), upper],
-  ] as const) {
-    // A second monotone stack keeps collinear samples so we can distinguish them from interior points.
-    const inclusive: Point[] = [];
-    for (const p of ordered) {
-      while (inclusive.length >= 2 && cross(inclusive.at(-2)!, inclusive.at(-1)!, p) < 0) inclusive.pop();
-      inclusive.push(p);
-      while (boundaryPoints.length >= 2) {
-        const a = boundaryPoints[boundaryPoints.length - 2], b = boundaryPoints[boundaryPoints.length - 1];
-        const turn = cross(a, b, p);
-        step(steps, line, phase, scene([a, b, p], [segment(a, b, 'active'), segment(b, p, 'candidate')]),
-          `试着从 ${a.id} 经 ${b.id} 连到 ${p.id}`,
-          turn > 0 ? '这个拐弯向左，保留中间的点。' : '这里没有向左转，中间的点需要弹出。',
-          legend, [...facts(), fact('叉积', `${turn}（${direction(turn)}）`)]);
-        if (turn > 0) break;
-        boundaryPoints.pop();
-        step(steps, line, phase, scene([p]), `弹出 ${b.id}`,
-          '用剩下的末尾两个点，再试一次连接当前点。', legend, facts());
-      }
-      boundaryPoints.push(p);
-      step(steps, line, phase, scene([p]), `把 ${p.id} 加入${line === 1 ? '下' : '上'}边界`,
-        '绿色连线显示到目前为止保留的边界。', legend, facts());
+  const facts = () => [fact('扫描栈', chain(hull))];
+  for (const p of ordered) {
+    const frame = (focus: Point[], extra: SceneEdge[] = []) => plane(points,
+      [...boundary(hull), ...extra], focus, {polar: {...polar, current: p.id}});
+    while (hull.length >= 2) {
+      const a = hull.at(-2)!, b = hull.at(-1)!;
+      const turn = cross(a, b, p);
+      step(steps, 2, 'Graham 扫描', frame([a, b, p], [segment(a, b, 'active'), segment(b, p, 'candidate')]),
+        `试着从 ${a.id} 经 ${b.id} 连到 ${p.id}`,
+        turn > 0 ? '这个拐弯向左，保留中间的点。' : '这里没有向左转，中间的点需要弹出。',
+        legend, [...facts(), fact('叉积', `${turn}（${direction(turn)}）`)]);
+      if (turn > 0) break;
+      hull.pop();
+      step(steps, 2, 'Graham 扫描', frame([p]), `弹出 ${b.id}`,
+        '若栈中还剩至少两个点，继续检查转向。', legend, facts());
     }
-    inclusive.forEach(p => onBoundary.add(p));
+    hull.push(p);
+    step(steps, 3, 'Graham 扫描', frame([p]), `${p.id} 入栈`,
+      '绿色连线显示到目前为止保留的边界。', legend, facts());
   }
-  const hull = [...lower.slice(0, -1), ...upper.slice(0, -1)];
+
+  // A second linear scan keeps collinear boundary samples. Walk the final ray back toward the pivot.
+  const last = ordered.at(-1)!;
+  let tail = ordered.length - 1;
+  while (tail > 0 && cross(pivot, ordered[tail-1], last) === 0) tail--;
+  const inclusive = [pivot];
+  for (const p of [...ordered.slice(0, tail), ...ordered.slice(tail).reverse()]) {
+    while (inclusive.length >= 2 && cross(inclusive.at(-2)!, inclusive.at(-1)!, p) < 0) inclusive.pop();
+    inclusive.push(p);
+  }
+  const onBoundary = new Set(inclusive);
   const vertices = new Set(hull);
   const middle = points.filter(p => onBoundary.has(p) && !vertices.has(p));
   const inside = points.filter(p => !onBoundary.has(p));
@@ -158,7 +186,7 @@ export function hullTrace(input: number[]): TraceStep[] {
     const q = hull[(i+1) % hull.length];
     return sum + Math.hypot(p.x-q.x, p.y-q.y);
   }, 0).toFixed(2);
-  const final = plane(points, [...boundary(hull), ...(hull.length > 2 ? [segment(hull.at(-1)!, hull[0], 'tree')] : [])], hull);
+  const final = plane(points, [...boundary(hull), ...(hull.length > 2 ? [segment(hull.at(-1)!, hull[0], 'tree')] : [])], hull, { polar });
   final.nodes.forEach((n, i) => {
     if (!vertices.has(points[i])) {
       n.state = onBoundary.has(points[i]) ? 'compare' : 'default';
@@ -167,7 +195,7 @@ export function hullTrace(input: number[]): TraceStep[] {
   });
   const detail = hull.length === 2 ? '所有点共线，仅保留两端。按往返计算长度。'
     : '按逆时针连接顶点，再从末点回到起点。边上的共线点不计入顶点。';
-  step(steps, 3, '得结论', final, '凸包顶点已确定', detail,
+  step(steps, 4, '得结论', final, '凸包顶点已确定', detail,
     [{state:'tree', label:'凸包顶点'}, ...(middle.length ? [{state:'candidate' as const, label:'边上共线点'}] : []),
       ...(inside.length ? [{state:'default' as const, label:'内部点'}] : [])],
     [fact('凸包顶点', chain(hull)), fact('去掉边界后剩余', inside.map(pointName).join('、') || '无'), fact('周长', perimeter)],

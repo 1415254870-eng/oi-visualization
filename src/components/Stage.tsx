@@ -155,7 +155,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
             : scene.dft ? <DftDiagram data={scene.dft} nodes={scene.nodes} onSeek={onSeek}/>
             : scene.fft ? <FftButterfly data={scene.fft} onSeek={onSeek} />
             : scene.traversal || scene.distanceMatrix || scene.flow || scene.matching ? <TeachingNetwork scene={scene} actual={showActual} />
-            : scene.plane ? <PlaneSvg scene={scene} plane={scene.plane} /> : scene.huffman ? <>
+            : scene.plane ? <PlaneSvg scene={scene} plane={scene.plane} onSeek={onSeek} /> : scene.huffman ? <>
             <div className="huffman-history">
               <strong>{t('每轮升序排列，取最小的两个权值')}</strong>
               {scene.huffman.rounds.map(([a, b, ...rest], index) =>
@@ -233,14 +233,18 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
               {scene.output.values.length ? scene.output.values.map((value, index) => <span className="output-item" key={index}>
                 {index > 0 && <span aria-hidden="true">→</span>}
                 <span className="aux-cell">{t(value)}</span>
-              </span>) : <span className="aux-label">{t("尚未输出")}</span>}
+              </span>) : <span className="aux-label">{scene.layout === 'string-match' ? '[]' : t("尚未输出")}</span>}
             </div>
           </div>}
         </div>
         {hintRight && <span className="scroll-hint" aria-hidden="true" />}
       </div>
       <div className="legend">
-        {scene.dpTable ? null : showActual && !scene.flow?.search ? <TeachingLegend items={[{ state: 'tree', label: '已有流量' }, { state: 'default', label: '暂未送流' },
+        {scene.layout === 'string-match' && scene.output ? <>
+          <span className="legend-item"><i style={{ background: COLOR.compare.fill, borderColor: COLOR.compare.stroke }} />{t('正在比较')}</span>
+          <span className="legend-item"><i style={{ background: COLOR.delete.fill, borderColor: COLOR.delete.stroke }} />{t('失配')}</span>
+          <span className="legend-item"><i style={{ background: COLOR.found.fill, borderColor: COLOR.found.stroke }} />{t(phase === '完成' ? '匹配起点' : '已匹配字符')}</span>
+        </> : scene.dpTable ? null : showActual && !scene.flow?.search ? <TeachingLegend items={[{ state: 'tree', label: '已有流量' }, { state: 'default', label: '暂未送流' },
           ...(scene.flow?.reachable ? [{ state: 'candidate' as const, label: '已用满的出口' }] : [])]} />
         : scene.traversal ? <TeachingLegend items={[
           { state: 'active', label: scene.aux?.layout === 'queue' ? '当前扩展' : '当前调用' },
@@ -729,7 +733,7 @@ function LinearSvg({ scene }: { scene: Scene }) {
   const cols = scene.cols && scene.cols > 0 ? scene.cols : Math.max(scene.nodes.length, scene.capacity ?? 0, 1);
   const rows = Math.max(1, Math.ceil(scene.nodes.length / cols));
   const grid = rows > 1;
-  const rowH = matrix ? 52 : stringMatch ? 78 : 104;
+  const rowH = matrix ? 52 : stringMatch ? (scene.output ? 92 : 78) : 104;
   const y0 = stackSequence ? 46 : grid ? 46 : 76;
   const height = stackSequence ? 116 : matrix ? y0 + (rows - 1) * rowH + cellHeight + 24 : grid ? 46 + rows * rowH : 200;
   const width = stackSequence ? x0 * 2 + cols * (cw + gap) - gap : matrix ? x0 + cols * (cw + gap) - gap + 24 : Math.max(560, x0 * 2 + cols * (cw + gap));
@@ -822,7 +826,12 @@ function LinearSvg({ scene }: { scene: Scene }) {
                 {t(isList ? (n.label ?? '') : String(idx))}
               </text>
             )}
-            {!showIndex && n.label && (
+            {stringMatch && n.label && (
+              <text x={cw / 2} y={49} textAnchor="middle" fontSize="12" fill="#526781" fontFamily="monospace">
+                {n.label}
+              </text>
+            )}
+            {!showIndex && !stringMatch && n.label && (
               <text x={cw / 2} y={60} textAnchor="middle" fontSize="11" fill="#5F5E5A" fontFamily="monospace">
                 {t(n.label)}
               </text>
