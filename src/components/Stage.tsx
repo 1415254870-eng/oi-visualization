@@ -4,6 +4,7 @@ import type { EdgeState, ListLink, NodeState, Scene, SceneEdge } from '../engine
 import { layoutGraph, layoutTree, type LayoutPoint } from '../engine/layout';
 import { GraphDetails } from './GraphDetails';
 import { PlaneSvg, TeachingLegend, TeachingNetwork, TeachingStep } from './TeachingGraph';
+import { VectorRows, RodDiagram, StringDiagram, MachineDiagram } from './LessonDiagrams';
 import { MergeDiagram } from './MergeDiagram';
 import { HeapDiagram } from './HeapDiagram';
 import { DpTable } from './DpTable';
@@ -45,6 +46,8 @@ const LEGEND: { state: NodeState; text: string }[] = [
 const NODE_R = 21;
 
 interface Props {
+  speed?: number;
+  stepIndex?: number;
   onSeek?: (index: number) => void;
   scene: Scene;
   phase?: string;
@@ -54,7 +57,7 @@ interface Props {
 }
 
 /** SVG 舞台：图元 id 稳定 + CSS transform 过渡 = 简化版 FLIP，交换/插入自带位移动画。 */
-export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, phase, fullscreenControls, onFullscreen, fullscreenError, onSeek }, ref) {
+export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, phase, fullscreenControls, onFullscreen, fullscreenError, onSeek, speed, stepIndex }, ref) {
   const t = useTranslate();
   const isTreeGraph = scene.kind === 'tree' || scene.kind === 'graph';
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -153,7 +156,10 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
           })),
         } : scene.teaching} splitDirections={!!scene.flow?.sent && !actual} />}
         <div className={'stage-canvas' + (scene.teaching ? ' teaching-canvas' : '')} ref={canvasRef} onScroll={syncHint}>
-          {scene.heap ? <HeapDiagram nodes={scene.nodes} heap={scene.heap} capacity={scene.capacity ?? scene.nodes.length} />
+          {scene.rod ? <RodDiagram data={scene.rod} nodes={scene.nodes}/>
+            : scene.strings ? <StringDiagram data={scene.strings} scene={scene}/>
+            : scene.machine ? <MachineDiagram data={scene.machine}/>
+            : scene.heap ? <HeapDiagram nodes={scene.nodes} heap={scene.heap} capacity={scene.capacity ?? scene.nodes.length} speed={speed} stepIndex={stepIndex} />
             : scene.merge ? <MergeDiagram scene={scene} data={scene.merge} />
             : scene.dpTable ? <DpTable table={scene.dpTable} nodes={scene.nodes} />
             : scene.dft ? <DftDiagram data={scene.dft} nodes={scene.nodes} onSeek={onSeek}/>
@@ -189,9 +195,9 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
           </div> : scene.shortestPath ? <div className="shortest-path-stage">
             <div className="shortest-path-graph"><TreeGraphSvg scene={pathScene} compact onSelectVertex={setSelectedVertex} /></div>
             <ShortestPathTable data={scene.shortestPath} selected={selectedVertex} onSelect={setSelectedVertex} />
-          </div> : scene.adjacency ? <div className="adjacency-stage">
+          </div> : scene.vector ? <div className="adjacency-stage">
             <div className="adjacency-graph"><TreeGraphSvg scene={scene} compact /></div>
-            <div className="adjacency-table"><AdjacencySvg scene={scene} /></div>
+            <div className="adjacency-table"><VectorRows scene={scene} data={scene.vector} /></div>
           </div> : scene.aux?.layout === 'queue' ? <div className="tree-queue-stage">
             <div className="queue-tree"><TreeGraphSvg scene={scene} compact /></div>
             <div className="queue-side">
@@ -210,7 +216,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
             scene.layout === 'stack' || scene.layout === 'call-stack' ? <StackSvg scene={scene} /> :
               scene.layout === 'ring-queue' ? <RingQueueSvg scene={scene} /> : <LinearSvg scene={scene} />}
         </div>
-      {scene.aux && !scene.merge && !scene.aux.layout && (
+      {scene.aux && !scene.strings && !scene.merge && !scene.aux.layout && (
         <div className="aux-wrap">
           <span className="aux-label">{t(scene.aux.label)}</span>
           <div className="aux-row">
@@ -244,7 +250,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
         {hintRight && <span className="scroll-hint" aria-hidden="true" />}
       </div>
       <div className="legend">
-        {scene.layout === 'string-match' && scene.output ? <>
+        {scene.rod || scene.machine || scene.strings ? null : scene.layout === 'string-match' && scene.output ? <>
           <span className="legend-item"><i style={{ background: COLOR.compare.fill, borderColor: COLOR.compare.stroke }} />{t('正在比较')}</span>
           <span className="legend-item"><i style={{ background: COLOR.delete.fill, borderColor: COLOR.delete.stroke }} />{t('失配')}</span>
           <span className="legend-item"><i style={{ background: COLOR.found.fill, borderColor: COLOR.found.stroke }} />{t(phase === '完成' ? '匹配起点' : '已匹配字符')}</span>
@@ -276,7 +282,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
           <span className="legend-item"><i style={{ background: COLOR.sorted.fill, borderColor: COLOR.sorted.stroke }} />{t("已输出顶点")}</span>
           <span className="legend-item"><i style={{ background: COLOR.insert.fill, borderColor: COLOR.insert.stroke }} />{t("新入栈")}</span>
         </> : scene.graphTrace ? <>
-          <span className="legend-item"><i style={{ background: COLOR.found.stroke }} />{t(scene.graphTrace === 'adjacency' ? '已挂接的方向' : '首次访问路径')}</span>
+          <span className="legend-item"><i style={{ background: COLOR.found.stroke }} />{t(scene.graphTrace === 'adjacency' ? '已写入的方向' : '首次访问路径')}</span>
           <span className="legend-item"><i style={{ background: COLOR.found.fill, borderColor: COLOR.found.stroke }} />{t(scene.graphTrace === 'adjacency' ? '已写入邻接表' : '已标记访问')}</span>
           <span className="legend-item"><i style={{ background: EDGE_COLOR.active }} />{t("正在考察或处理")}</span>
           {scene.aux?.layout === 'call-stack' && <span className="legend-item"><i style={{ background: COLOR.active.fill, borderColor: COLOR.active.stroke }} />{t("当前调用")}</span>}
@@ -494,52 +500,6 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
       })}
     </svg>
   );
-}
-
-function AdjacencySvg({ scene }: { scene: Scene }) {
-  const t = useTranslate();
-  const arrowId = useId();
-  const rows = scene.adjacency ?? [];
-  const names = new Map(scene.nodes.map(({ id, value }) => [id, value]));
-  const degrees = scene.nodes.map(({ id }) => (scene.edges ?? []).filter(({ from, to }) => from === id || to === id).length);
-  const slotWidth = 70;
-  const stepWidth = 92;
-  const startX = 98;
-  const width = startX + Math.max(1, ...degrees) * stepWidth + 52;
-  const height = 42 + rows.length * 46;
-  const arrow = `url(#${arrowId})`;
-
-  return <svg className="adjacency-svg" viewBox={`0 0 ${width} ${height}`} width={width} role="img" aria-label={t("邻接表，顶点指向邻接结点链，链尾为 NULL")}>
-    <defs><marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M2 1L9 5L2 9" fill="none" stroke="var(--muted)" strokeWidth="1.5" />
-    </marker></defs>
-    <text x={42} y={20} textAnchor="middle" fontSize="12" fill="var(--muted)">{t("顶点表")}</text>
-    <text x={startX} y={20} fontSize="12" fill="var(--muted)">{t("邻接结点链（头插法）")}</text>
-    {rows.map((row, index) => {
-      const y = 36 + index * 46;
-      const center = y + 15;
-      const color = COLOR[row.active ? 'active' : 'default'];
-      const chain = row.neighbors.map((id) => names.get(id)).join(' → ');
-      return <g key={row.vertex}>
-        <title>{t(`${names.get(row.vertex)} → ${chain ? `${chain} → ` : ''}NULL`)}</title>
-        <rect x={16} y={y} width={52} height={30} rx={4} fill={color.fill} stroke={color.stroke} />
-        <text x={42} y={center} textAnchor="middle" dominantBaseline="central" fontSize="14" fill="var(--text)">{t(names.get(row.vertex))}</text>
-        <path d={`M70 ${center} H${startX - 4}`} fill="none" stroke="var(--muted)" strokeWidth="1.5" markerEnd={arrow} />
-        {row.neighbors.map((neighbor, position) => {
-          const x = startX + position * stepWidth;
-          const inserted = neighbor === row.inserted;
-          const style = COLOR[inserted ? 'insert' : 'default'];
-          return <g key={neighbor}>
-            <rect x={x} y={y} width={slotWidth} height={30} rx={4} fill={style.fill} stroke={style.stroke} />
-            <path d={`M${x + 48} ${y} V${y + 30}`} stroke={style.stroke} />
-            <text x={x + 24} y={center} textAnchor="middle" dominantBaseline="central" fontSize="14" fill="var(--text)">{t(names.get(neighbor))}</text>
-            <path d={`M${x + 58} ${center} H${x + stepWidth - 4}`} fill="none" stroke="var(--muted)" strokeWidth="1.5" markerEnd={arrow} />
-          </g>;
-        })}
-        <text x={startX + row.neighbors.length * stepWidth} y={center} dominantBaseline="central" fontSize="12" fontFamily="monospace" fill="var(--muted)">NULL</text>
-      </g>;
-    })}
-  </svg>;
 }
 
 function QueueSvg({ nodes }: { nodes: Scene['nodes'] }) {

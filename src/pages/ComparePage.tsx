@@ -25,7 +25,8 @@ function comparisonError(input: number[], pair: AlgorithmMeta[]): string | null 
   return null;
 }
 
-function Pane({ algo, trace, step, onLearn, onSeek }: {
+function Pane({ algo, trace, step, speed, onLearn, onSeek }: {
+  speed: number;
   algo: AlgorithmMeta; trace: TraceStep[]; step: number; onLearn: () => void; onSeek: (step: number) => void;
 }) {
   const t = useTranslate();
@@ -35,7 +36,7 @@ function Pane({ algo, trace, step, onLearn, onSeek }: {
   return (
     <section className={algo.customGraph ? 'panel compare-pane compare-graph-pane' : 'panel compare-pane'}>
       <div className="panel-head"><span>{t(algo.title)}</span><button className="mini" onClick={onLearn}>{t("单独学习")}</button></div>
-      <Stage scene={cur.scene} />
+      <Stage scene={cur.scene} speed={speed} stepIndex={step} />
       <div className="compare-caption">{t("步骤 ")}{step + 1} / {trace.length} · {t(cur.caption)}</div>
       <input className="progress" type="range" min={0} max={trace.length - 1} value={step} onChange={(e) => onSeek(Number(e.target.value))} aria-label={t(`${algo.title}播放进度`)} />
       <div className="compare-metrics">
@@ -90,8 +91,8 @@ function Comparison({ left, right, input, initialSteps, onSnapshot }: {
     <ShareLink comparison getReplay={() => ({ path: comparisonReplayPath(replay) })} />
     <p className="muted">{t("每次两侧各推进一个演示步骤，先结束的一侧停在终态。拖动任一侧进度会暂停播放；同步步数不代表实际运行速度。")}</p>
     <div className="compare-grid">
-      <Pane algo={left} trace={traces[0]} step={state.steps[0]} onLearn={() => learn(0)} onSeek={(step) => dispatch({ type: 'seek', side: 0, step })} />
-      <Pane algo={right} trace={traces[1]} step={state.steps[1]} onLearn={() => learn(1)} onSeek={(step) => dispatch({ type: 'seek', side: 1, step })} />
+      <Pane speed={state.speed} algo={left} trace={traces[0]} step={state.steps[0]} onLearn={() => learn(0)} onSeek={(step) => dispatch({ type: 'seek', side: 0, step })} />
+      <Pane speed={state.speed} algo={right} trace={traces[1]} step={state.steps[1]} onLearn={() => learn(1)} onSeek={(step) => dispatch({ type: 'seek', side: 1, step })} />
     </div>
   </>;
 }

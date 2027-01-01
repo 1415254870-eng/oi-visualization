@@ -1,3 +1,4 @@
+import { automatonTrace } from './automaton';
 import { priorityTrace } from './priority-queue';
 import { multiwayTrace } from './multiway';
 import type { AlgorithmMeta, TraceStep, InputSpec, Scene } from '../../engine/types';
@@ -165,7 +166,7 @@ const specs: Spec[] = [
    } },
   {slug:'oi/automaton',title:'有限自动机字符串匹配',summary:'构造状态转移表，再按输入字符推进匹配状态。',hint:'输入 4–12 个数字；前两个是模式，其余是主串，数字表示字符。',input:[1,2,1,2,1,1,2],min:0,max:3,minLen:4,maxLen:12,complexity:'O(m²|Σ| + n)',
    code:['构造模式前缀对应的状态','计算每个状态遇到字符后的转移','逐字符更新状态','状态等于模式长度时匹配成功'],
-   run:(a,e)=>{const pat=a.slice(0,2),text=a.slice(2),m=pat.length,alphabet=[0,1,2,3];const trans=Array.from({length:m+1},()=>Array(4).fill(0));for(let q=0;q<=m;q++)for(const c of alphabet){const seq=[...pat.slice(0,q),c];let k=Math.min(m,seq.length);while(k>0&&!pat.slice(0,k).every((v,i)=>v===seq[seq.length-k+i]))k--;trans[q][c]=k;e(trans.flat(),4,q*4+c,`状态 ${q} 遇到 ${c}，转移到 ${k}。`,{'状态':q,'字符':c,'代码行':1})}let q=0;for(let i=0;i<text.length;i++){q=trans[q][text[i]];e(text,text.length,i,`读入 ${text[i]}，状态变为 ${q}${q===m?'，找到一次匹配':''}。`,{'状态':q,'位置':i,'代码行':q===m?3:2})}} },
+   visual: automatonTrace },
   {slug:'fft/dft',title:'离散傅里叶变换 DFT',summary:'直接计算 n 个频率，每个频率累加 n 项，共 n² 项。FFT 用分治加速同一变换。',hint:'输入 2–8 个整数作为实数序列。',input:[1,2,3,4],min:-9,max:9,minLen:2,maxLen:8,complexity:'O(n²)',
    code:['对每个频率 k 初始化 X[k]','依次累加 x[j] exp(-2πijk/n)','输出所有频率'],
    visual: dftTrace },
@@ -186,7 +187,7 @@ const specs: Spec[] = [
  {slug:'geometry/hull',pairError:'缺少最后一个点的纵坐标，请成对输入 x 和 y',title:'凸包',summary:'Graham 扫描先按极角排序，再用栈维护左转边界。排序用时 O(n log n)，扫描用时 O(n)。',hint:'输入 6–12 个整数，每两个整数表示一个点，只保留凸包拐点。',input:[0,0,4,0,4,4,0,4,2,0,2,2],min:-9,max:9,minLen:6,maxLen:12,complexity:'O(n log n)',code:['去重，选最低且最左的点 P 入栈','其余点按极角升序排列，同角按距离平方升序','遍历点 Q，栈顶两点与 Q 非左转时反复弹栈','将 Q 入栈，继续扫描','连接栈底和栈顶，计算凸包周长'],visual: hullTrace },
  {slug:'fft/polynomial',title:'多项式计算',summary:'使用霍纳法则从高次到低次计算多项式。',hint:'第一个数为 x，后续依次是常数项到高次项系数。',input:[2,1,2,3],min:-9,max:9,minLen:2,maxLen:8,complexity:'O(n)',code:['初始化结果为 0','从高次到低次枚举系数','结果乘 x 后加上当前系数','输出结果'],run:(a,e)=>{let x=a[0],coeff=a.slice(1),v=0;for(let i=coeff.length-1;i>=0;i--){let old=v;v=v*x+coeff[i];e(coeff,coeff.length,i,`(${old}) × ${x} + ${coeff[i]} = ${v}。`,{'结果':v,'次数':i,'代码行':2})}e(coeff,coeff.length,-1,`多项式的值为 ${v}。`,{'结果':v,'代码行':3})}}
 ,
- {slug:'oi/priority-queue',title:'优先队列与堆',summary:'依次将数据插入最大堆，然后反复取出最大元素。',hint:'输入 1–10 个整数，依次插入最大优先队列。',input:[4,1,7,3,8,2],min:-9,max:99,minLen:1,maxLen:10,complexity:'每次操作 O(log n)',code:['将新元素插入堆尾 i','比较 i 与父结点 p = (i - 1) / 2 向下取整','若子大于父，交换并继续上浮','选择堆顶最大值出队','删除堆顶，用末尾元素补位','选出较大的孩子 j','若父结点不小于孩子，停止下沉','否则交换，继续向下调整','重复出队直到堆为空'],visual:priorityTrace},
+ {slug:'oi/priority-queue',title:'优先队列与堆',summary:'依次将数据插入最大堆，然后反复取出最大元素。',hint:'输入 1–10 个整数，依次插入最大优先队列。',input:[4,1,7,3,8,2],min:-9,max:99,minLen:1,maxLen:10,complexity:'每次操作 O(log n)',code:['将新元素插入堆尾 i','比较 i 与父结点 p = (i - 1) / 2 向下取整','若子大于父，交换并继续上浮','选择堆顶最大值出队','交换堆顶与堆尾，再删除末尾元素','选出较大的孩子 j','若父结点不小于孩子，停止下沉','否则交换，继续向下调整','重复出队直到堆为空'],visual:priorityTrace},
  {slug:'oi/multiway-merge',title:'多路归并',summary:'将输入分为三段，分别排序后逐次选择各段首部的最小值。',hint:'输入 3–12 个整数，按输入顺序分为三组。',input:[7,1,5,4,2,8,6,3,9],min:-9,max:99,minLen:3,maxLen:12,complexity:'本演示 O(n log n)',code:['将原数组按顺序分为三段','段内排序，i、j、k 指向各段开头','比较未取完的各段队首，选最小值','将选中的值写入 B[t]','只移动选中段的指针，t 加一','返回 B'],visual:multiwayTrace},
  {slug:'oi/shuffle',title:'随机置换',summary:'Fisher–Yates 洗牌：每一轮等概率选择一个尚未确定的位置。',hint:'输入 2–10 个整数；每次应用输入重新生成随机步骤，回放期间随机选择保持不变。',input:[1,2,3,4,5],min:-9,max:99,minLen:2,maxLen:10,complexity:'O(n)',code:['从末尾开始向前遍历','从尚未确定的位置中等概率选择 j','交换当前位置和 j','输出随机排列'],run:(a,e)=>{let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];e([...b],b.length,i,`随机选择位置 ${j+1}，与位置 ${i+1} 交换。`,{'i':i+1,'j':j+1,'代码行':2})}e([...b],b.length,-1,'随机置换完成。',{'代码行':3})}}
 ,

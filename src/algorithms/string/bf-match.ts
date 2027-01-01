@@ -93,7 +93,9 @@ export const bfMatch: AlgorithmMeta = {
       const patternNodes = T.map((c, x) => node(`t${x}`, c, states[`t${x}`] ?? 'default'));
       emit(anchor,
         phase,
-        stringMatchScene(mainNodes, patternNodes, i - j, i, j, `主串 ${main} · 模式串 ${pattern}`),
+        { ...stringMatchScene(mainNodes, patternNodes, i - j, i, j, ''),
+          strings: { main: S, pattern: T, i, j, offset: i - j, anchor, count: compares,
+            oldJ: anchor === 'back' ? Number(steps.at(-1)?.vars.j) : undefined } },
         { i, j, 比较次数: compares, 主串长: n, 模式长: m },
         caption,
       );

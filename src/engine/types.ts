@@ -90,6 +90,10 @@ export type SceneFft = { order: number[]; input: number[]; values: Phasor[]; pro
   | { kind: 'spectrum'; magnitudes: number[] });
 
 export interface Scene {
+  vector?: { pairs: number[][]; index: number; current: number; reverse: boolean; appended: boolean };
+  rod?: { price: number[]; i: number; j: number; first: number[]; cuts: number[]; anchor: string };
+  strings?: { main: string[]; pattern: string[]; i: number; j: number; offset: number; anchor: string; oldJ?: number; count?: number };
+  machine?: { pattern: number[]; text: number[]; table: (number | null)[][]; from: number; to: number; c: number; pos: number; hits: number[] };
   heap?: { size: number; queue?: { pending: number[]; output: number[] } };
   merge?: {
     original?: number[]; // 多路归并保留分段前的输入，普通归并直接展示实时主数组

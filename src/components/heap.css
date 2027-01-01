@@ -11,11 +11,13 @@
 .heap-view :is(.sorted, .found) { --face: var(--ok-soft); --rim: var(--ok); --num: var(--ok); }
 .heap-node circle { fill: var(--face); stroke: var(--rim); stroke-width: 2; }
 .heap-node text { fill: var(--num); }
-.heap-node .heap-index { fill: var(--muted); font-size: 12px; stroke: var(--code-bg); stroke-width: 4; paint-order: stroke; }
+.heap-tree .heap-index { fill: var(--muted); font-size: 12px; stroke: var(--code-bg); stroke-width: 4; paint-order: stroke; }
 .heap-array { display: flex; gap: min(4px, .65cqw); justify-content: center; margin: 8px 0 28px; }
 .heap-array > div, .heap-sequence b, .heap-key i { border: 1px solid var(--rim); background: var(--face); color: var(--num); border-radius: 5px; }
 .heap-array > div { display: grid; place-items: center; flex: 1; min-width: 0; max-width: 58px; height: 34px; position: relative; font: 650 clamp(10px, 2.9cqw, 16px) system-ui; letter-spacing: -.04em; }
 .heap-array .vacant { border: 1px dashed var(--faint); }
+.heap-array .insert { background: var(--accent-soft); color: var(--accent); }
+.heap-array .insert span { z-index: 1; padding: 0 2px; background: var(--accent-soft); border-radius: 4px; }
 .heap-array small { position: absolute; top: 100%; font: 12px/22px system-ui; color: var(--muted); }
 .heap-sequence { gap: 4px; min-height: 27px; font-size: 13px; }
 .heap-sequence strong { margin-right: 6px; }
@@ -23,6 +25,4 @@
 .heap-key { justify-content: center; margin-top: 10px; color: var(--muted); font-size: 12px; }
 .heap-key span { gap: 5px; }
 .heap-key i { width: 11px; height: 11px; border-radius: 50%; }
-@media (prefers-reduced-motion: no-preference) {
-  .heap-node { transition: transform .32s ease-in-out; }
-}
+.heap-view .heap-tree { overflow: visible; position: relative; z-index: 1; pointer-events: none; }

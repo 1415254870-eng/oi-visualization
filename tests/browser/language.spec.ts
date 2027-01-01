@@ -102,7 +102,7 @@ test('English quicksort and adjacency list lessons use accurate labels and capti
 
   await page.goto('/#/algo/graph/adj-list');
   if (await tabs.isVisible()) await tabs.getByRole('button', { name: 'Lesson', exact: true }).click();
-  await expect(page.locator('.lesson-content')).toContainText('An adjacency list stores a linked list of neighbors for each vertex.');
+  await expect(page.locator('.lesson-content')).toContainText('Each vertex stores its neighbors in a vector.');
 });
 
 test('heapsort and tree lessons use standard English terminology', async ({ page }) => {

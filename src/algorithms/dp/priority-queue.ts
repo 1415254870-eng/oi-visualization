@@ -31,13 +31,16 @@ export function priorityTrace(input: number[]) {
   });
   while (ids.length) {
     const top = value(0);
-    show(3, '取出堆顶', `堆顶 ${top} 最大，下一步将它移出队列。`,
+    show(3, '取出堆顶', ids.length > 1 ? `堆顶 ${top} 最大，先与堆尾 ${value(ids.length - 1)} 互换。` : `只剩 ${top}，直接出队。`,
       ids.length > 1 ? { 0: 'active', [ids.length - 1]: 'compare' } : { 0: 'active' });
+    if (ids.length > 1) {
+      swap(0, ids.length - 1);
+      show(4, '首尾互换', `${top} 移到堆尾，同时 ${value(0)} 移到堆顶。`, { 0: 'insert', [ids.length - 1]: 'insert' });
+    }
     output.push(top);
-    const tail = ids.pop()!;
+    ids.pop();
     if (!ids.length) break;
-    ids[0] = tail;
-    show(4, '堆尾补位', `${top} 出队，堆尾 ${value(0)} 补到根结点。`, { 0: 'insert' });
+    show(4, '堆尾出队', `${top} 从末尾出队，接下来检查新堆顶 ${value(0)}。`, { 0: 'active' });
     let i = 0;
     while (2 * i + 1 < ids.length) {
       let j = 2 * i + 1;

@@ -177,6 +177,8 @@ export const kmpMatch: AlgorithmMeta = {
             pointers,
             `T = ${T.join('')}　上排固定不动，下排是 T 右移 ${d} 位的副本　紫色后缀与正下方的绿色前缀逐位相同`,
           ),
+          strings: { main: T, pattern: T, i: a, j: b, offset: d, anchor,
+            oldJ: anchor === 'nextBack' ? Number(steps.at(-1)?.vars.j) : undefined },
           aux: nextAux(a),
         },
         {
@@ -264,7 +266,9 @@ export const kmpMatch: AlgorithmMeta = {
       emit(anchor,
         anchor === 'kmpDone' ? '完成' : '匹配',
         {
-          ...stringMatchScene(mainNodes, patternNodes, offset, i, done ? -1 : j, `主串 ${main} · 模式串 ${pattern}`),
+          ...stringMatchScene(mainNodes, patternNodes, offset, i, done ? -1 : j, ''),
+          strings: { main: S, pattern: T, i, j, offset, anchor, count: compares,
+            oldJ: anchor === 'kmpResume' ? m : anchor === 'kmpBack' ? Number(steps.at(-1)?.vars.j) : undefined },
           aux: nextAux(done ? -1 : anchor === 'kmpResume' ? m : j),
           output: { label: '匹配起点（下标从 0 开始）', values: starts.map(String) },
         },

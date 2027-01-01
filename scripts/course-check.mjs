@@ -11,6 +11,12 @@ try {
  const {getAlgorithm}=await import(pathToFileURL(path).href);
  const last=(slug,a)=>getAlgorithm(slug).generate(a).at(-1);
  assert.match(last('dp/rod-cut',[1,5,8,9,10]).caption,/13/);
+ assert.deepEqual(last('dp/rod-cut',[1,5,8,9,10]).scene.rod.cuts,[2,3]);
+ assert.deepEqual(last('dp/rod-cut',[0,0,0]).scene.rod.cuts,[1,1,1]);
+ assert.deepEqual(last('graph/adj-list',[6]).scene.adjacency.map(row=>row.neighbors),
+   [['v1','v2'],['v0','v3'],['v0','v3','v4'],['v1','v2','v5'],['v2'],['v3']]);
+ assert.deepEqual(last('oi/automaton',[1,1,1,1,1,1]).scene.machine.hits,[0,1,2]);
+ assert.deepEqual(last('oi/automaton',[1,2,2,1]).scene.machine.hits,[]);
  assert.match(last('dp/lcs-numbers',[1,2,3,2,1,3]).caption,/2/);
  assert.match(last('dp/matrix-chain',[10,30,5,60]).caption,/4500/);
  assert.match(last('dp/assembly-line',[4,5,3,2,6,3]).caption,/11/);

@@ -138,9 +138,10 @@ export const heapSort: AlgorithmMeta = {
       [vals[0], vals[end]] = [vals[end], vals[0]];
       [ids[0], ids[end]] = [ids[end], ids[0]];
       swaps += 1;
+      push('extract', '首尾互换', `${vals[end]} 移到堆尾，同时 ${vals[0]} 移到堆顶。`, { 0: 'insert', [end]: 'insert' });
       sortedTail.add(end);
       heapSize.v = end;
-      push('extract', '取堆顶归位', `堆顶与末尾 a[${end}] 交换，${vals[end]} 归位，堆长度减为 ${end}。`, { 0: 'insert' });
+      push('extract', '取堆顶归位', `${vals[end]} 在 a[${end}] 归位，堆长度减为 ${end}。`, { 0: 'active' });
       push('resort', '调整新堆顶', `对新的堆顶 ${vals[0]} 做一次向下调整，恢复大根堆性质。`, { 0: 'active' });
       siftDown(0, end);
     }
