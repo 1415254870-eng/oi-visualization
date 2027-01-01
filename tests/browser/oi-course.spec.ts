@@ -13,7 +13,22 @@ for (const slug of ['dp/rod-cut','dp/lcs-numbers','dp/matrix-chain','dp/assembly
     await controls.getByTitle('上一步 (←)').click();
     await expect(caption).toHaveText(first!);
     expect(await stage.innerHTML()).toBe(original);
-    await expect(stage.locator('svg, table').first()).toBeVisible();
+    if (slug === 'oi/multiway-merge') {
+      const rows = stage.locator('.merge-row');
+      await expect(rows).toHaveCount(3);
+      for (const row of await rows.all()) {
+        await expect(row).toBeVisible();
+        await expect(row.locator('.merge-cell')).toHaveCount(9);
+      }
+      await expect(stage.locator('.buffer.filled')).toHaveCount(0);
+      await controls.getByRole('button', { name: /跳到下一次写入/ }).click();
+      await expect(stage.locator('.merge-cell.head')).toHaveCount(3);
+      await expect(stage.locator('.buffer.filled')).toHaveCount(1);
+      await expect(stage.locator('.buffer.selected')).toHaveText(/^1/);
+      await expect(stage.locator('.merge-gap svg')).toBeVisible();
+    } else {
+      await expect(stage.locator('svg, table').first()).toBeVisible();
+    }
   });
 }
 
