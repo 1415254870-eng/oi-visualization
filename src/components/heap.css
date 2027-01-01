@@ -1,0 +1,28 @@
+.heap-view { padding: 6px; font-variant-numeric: tabular-nums; container-type: inline-size; }
+.stage:fullscreen .heap-view { width: 650px; }
+.heap-heading, .heap-sequence, .heap-key, .heap-key span { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.heap-heading { font-size: 13px; color: var(--muted); }
+.heap-heading strong { font-size: 15px; color: var(--text); margin-right: auto; }
+.stage-canvas .heap-tree { min-width: 0; width: 100%; max-width: 610px; margin: 4px auto 10px; text-anchor: middle; font-weight: 650; }
+.heap-view .default { --face: #e8f2ff; --rim: #80ade8; --num: #213e62; }
+.heap-view .active { --face: #6444c1; --rim: #5033a2; --num: white; }
+.heap-view .compare { --face: #ffedcb; --rim: #d98715; --num: #84430a; }
+.heap-view .insert { --face: #225efc; --rim: #144ad0; --num: white; }
+.heap-view :is(.sorted, .found) { --face: var(--ok-soft); --rim: var(--ok); --num: var(--ok); }
+.heap-node circle { fill: var(--face); stroke: var(--rim); stroke-width: 2; }
+.heap-node text { fill: var(--num); }
+.heap-node .heap-index { fill: var(--muted); font-size: 12px; stroke: var(--code-bg); stroke-width: 4; paint-order: stroke; }
+.heap-array { display: flex; gap: min(4px, .65cqw); justify-content: center; margin: 8px 0 28px; }
+.heap-array > div, .heap-sequence b, .heap-key i { border: 1px solid var(--rim); background: var(--face); color: var(--num); border-radius: 5px; }
+.heap-array > div { display: grid; place-items: center; flex: 1; min-width: 0; max-width: 58px; height: 34px; position: relative; font: 650 clamp(10px, 2.9cqw, 16px) system-ui; letter-spacing: -.04em; }
+.heap-array .vacant { border: 1px dashed var(--faint); }
+.heap-array small { position: absolute; top: 100%; font: 12px/22px system-ui; color: var(--muted); }
+.heap-sequence { gap: 4px; min-height: 27px; font-size: 13px; }
+.heap-sequence strong { margin-right: 6px; }
+.heap-sequence b { padding: 2px 6px; }
+.heap-key { justify-content: center; margin-top: 10px; color: var(--muted); font-size: 12px; }
+.heap-key span { gap: 5px; }
+.heap-key i { width: 11px; height: 11px; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .heap-node { transition: transform .32s ease-in-out; }
+}

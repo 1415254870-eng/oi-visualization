@@ -97,7 +97,7 @@ export const heapSort: AlgorithmMeta = {
       const pointers: ScenePointer[] = [{ label: '堆顶', index: heapSize.v > 0 ? 0 : null }];
       emit(anchor,
         phase,
-        arrayScene(nodes, pointers, n, `堆长度 ${heapSize.v} / ${n}`),
+        { ...arrayScene(nodes, pointers, n), heap: { size: heapSize.v } },
         { 堆长度: heapSize.v, 已归位: sortedTail.size, 堆顶: heapSize.v > 0 ? vals[0] : '—', ...extra },
         caption,
       ).metrics = { comparisons, swaps, writes: swaps * 2 };
@@ -117,6 +117,7 @@ export const heapSort: AlgorithmMeta = {
         push('cmp', '父与较大孩子比较', `比较父 ${vals[i]} 与较大孩子 ${vals[big]}：${vals[i] >= vals[big] ? '父不小于孩子，调整结束' : '父小于孩子，需要交换'}。`, { [i]: 'active', [big]: 'compare' });
         if (vals[i] >= vals[big]) break;
         [vals[i], vals[big]] = [vals[big], vals[i]];
+        [ids[i], ids[big]] = [ids[big], ids[i]];
         swaps += 1;
         push('swap', '交换下沉', `交换 a[${i}] 与 a[${big}]，${vals[big]} 下沉、${vals[i]} 上浮。`, { [i]: 'insert', [big]: 'insert' });
         i = big;
@@ -133,11 +134,13 @@ export const heapSort: AlgorithmMeta = {
     push('build', '建初堆完成', `大根堆建成，堆顶 ${vals[0]} 是当前最大值。`, { 0: 'found' });
 
     for (let end = n - 1; end > 0; end--) {
+      push('extract', '准备归位', `堆顶 ${vals[0]} 是最大值，即将和堆尾 ${vals[end]} 交换。`, { 0: 'active', [end]: 'compare' });
       [vals[0], vals[end]] = [vals[end], vals[0]];
+      [ids[0], ids[end]] = [ids[end], ids[0]];
       swaps += 1;
       sortedTail.add(end);
       heapSize.v = end;
-      push('extract', '取堆顶归位', `堆顶与末尾 a[${end}] 交换，${vals[end]} 归位，堆长度减为 ${end}。`, { [end]: 'sorted' });
+      push('extract', '取堆顶归位', `堆顶与末尾 a[${end}] 交换，${vals[end]} 归位，堆长度减为 ${end}。`, { 0: 'insert' });
       push('resort', '调整新堆顶', `对新的堆顶 ${vals[0]} 做一次向下调整，恢复大根堆性质。`, { 0: 'active' });
       siftDown(0, end);
     }

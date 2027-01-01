@@ -90,6 +90,7 @@ export type SceneFft = { order: number[]; input: number[]; values: Phasor[]; pro
   | { kind: 'spectrum'; magnitudes: number[] });
 
 export interface Scene {
+  heap?: { size: number; queue?: { pending: number[]; output: number[] } };
   merge?: {
     original?: number[]; // 多路归并保留分段前的输入，普通归并直接展示实时主数组
     start: number;
