@@ -1,3 +1,4 @@
+import { DPDiagram } from './DPDiagram';
 import { useLayoutEffect, useRef } from 'react';
 import type { Scene } from '../engine/types';
 import { useTranslate } from '../i18n';
@@ -15,7 +16,7 @@ export function DpTable({ table, nodes }: { table: NonNullable<Scene['dpTable']>
     const cell = el.querySelector<HTMLElement>('[data-state="result"]');
     el.scrollLeft = cell ? Math.max(0, cell.offsetLeft + cell.offsetWidth - el.clientWidth + 4) : 0;
   }, [table]);
-  return <div className="dp-sheet">
+  return <div className="dp-pair"><div className="dp-sheet">
     <div ref={viewport} className="dp-scroll">
       <table aria-label={t('动态规划表')}>
         <thead><tr><th>{t(corner)}</th>{columns.map((col, j) =>
@@ -32,5 +33,7 @@ export function DpTable({ table, nodes }: { table: NonNullable<Scene['dpTable']>
     </div>
     <div className="dp-key"><span data-state="source">{t('读取')}</span>
       <span data-state="result">{t('当前结果')}</span><span>· {t('待计算')}</span></div>
+  </div>
+    {table.guide && <DPDiagram g={table.guide} current={current} values={nodes.map(n=>Number(n.value))}/>}
   </div>;
 }

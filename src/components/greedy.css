@@ -1,0 +1,21 @@
+.activity-panel { container-type:inline-size; padding:5px; font-size:14px; }
+.stage:fullscreen .activity-panel { width:730px; }
+.activity-heading { display:flex; flex-wrap:wrap; justify-content:space-between; gap:5px; padding:9px 12px; background:var(--accent-soft); color:var(--accent); border-radius:8px; font-size:16px; font-weight:650; }
+.activity-body { display:grid; grid-template-columns:minmax(0,1fr) 155px; gap:12px; align-items:center; margin:12px 0; }
+.stage-canvas .activity-body svg,.stage-canvas .hf-merge svg { width:100%; min-width:0; fill:#263d59; font-size:15px; }
+.activity-body aside { display:flex; flex-direction:column; gap:7px; padding:10px; border:1px solid var(--border); border-radius:9px; }
+.activity-body aside button { border-radius:6px; background:#dcf4e9; color:#075c47; border:1px solid #98d9c2; padding:4px 9px; cursor:pointer; }
+.activity-body aside button:hover { border-color:#08765b; }
+.activity-body small { color:var(--muted); }
+@container (max-width:515px) {
+  .activity-body { grid-template-columns:minmax(0,1fr); }
+  .activity-body aside { flex-flow:row wrap; align-items:center; font-size:12px; }
+  .activity-heading { font-size:14px; }
+}
+.hf-merge { text-align:center; font-size:13px; margin-top:10px; padding:7px; border-radius:8px; background:#f2f6ff; color:#223954; line-height:1.55; }
+.hf-total { text-align:center; padding:6px; background:var(--accent-soft); border-radius:6px; }
+.huffman-stage .huffman-queue { width:240px; }
+.stage-canvas .hf-merge svg { text-anchor:middle; }
+.activity-order > div { padding:3px 10px; border-radius:5px; background:var(--accent-soft); }
+.activity-order .picked { color:#fff; background:#2255d4; }
+.activity-body svg { align-self:start; }

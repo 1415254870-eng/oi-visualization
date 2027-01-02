@@ -117,6 +117,7 @@ export const radixSort: AlgorithmMeta = {
             n,
             round === 0 ? `共 ${digits} 趟：个位 → 十位 → 百位` : `第 ${round} / ${digits} 趟：按${POS_NAME[round - 1]}分配`,
           ),
+          sortGuide: { kind: 'radix', anchor, round, digit: curDigit, index: curIdx, buckets: buckets.map(b => [...b]) },
           aux: auxStruct('10 个桶的内容（桶号:元素）', auxNodes),
         },
         {

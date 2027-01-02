@@ -104,7 +104,7 @@ export const quickSort: AlgorithmMeta = {
       ];
       emit(anchor,
         phase,
-        arrayScene(nodes, pointers, n, `当前区间 [${info.lo}, ${info.hi}]，枢轴 ${info.pivot === '—' ? '未定' : info.pivot}`),
+        { ...arrayScene(nodes, pointers, n), sortGuide: { kind: 'quick', anchor, ...info } },
         {
           区间: `[${info.lo}, ${info.hi}]`,
           枢轴: info.pivot,

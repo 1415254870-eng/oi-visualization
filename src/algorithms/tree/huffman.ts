@@ -138,6 +138,8 @@ int main() {
     const sortedRoots = () => [...roots].sort((a, b) => weight[a] - weight[b]);
     let queue = sortedRoots();
     const rounds: number[][] = [];
+    const sums:number[]=[];
+    let merge:TraceStep['scene']['huffmanMerge'];
     let encoding: NonNullable<TraceStep['scene']['huffman']> | undefined;
 
     const push = (anchor: string, phase: string, caption: string) => {
@@ -151,16 +153,18 @@ int main() {
         const p = parent[id];
         if (p) {
           const key = `${p}>${id}`;
-          edges.push(edge(p, id, encoding ? String(kids[p].indexOf(id)) : undefined, activeEdges.has(key) ? 'active' : 'tree'));
+          edges.push(edge(p, id, String(kids[p].indexOf(id)), activeEdges.has(key) ? 'active' : 'tree'));
         }
       }
-      if (!encoding) for (const r of roots) edges.push(edge('forest', r, undefined, 'default'));
-      if (encoding) edges.sort((a, b) => Number(a.label) - Number(b.label));
+      // Keep the left/right order stable from the first merge through encoding.
+      edges.sort((a, b) => Number(a.label) - Number(b.label));
+      if (!encoding) for (const r of queue) edges.push(edge('forest', r, undefined, 'default'));
       emit(anchor,
         phase,
         {
           ...treeScene(encoding ? nodes.slice(1) : nodes, edges, encoding ? `WPL = ${encoding.wpl}` : `森林中还有 ${roots.length} 棵树`),
           huffman: encoding,
+          huffmanMerge: encoding ? undefined : merge,
           huffmanQueue: encoding ? undefined : queue.map(id => ({
             id, name: name[id], weight: weight[id], fresh: states[id] === 'insert',
           })),
@@ -189,6 +193,7 @@ int main() {
       states[b] = 'active';
       selText = `${name[a]}(${weight[a]}) + ${name[b]}(${weight[b]})`;
       lastSum = weight[a] + weight[b];
+      merge={round:rounds.length,left:name[a],right:name[b],a:weight[a],b:weight[b],sums:[...sums]};
       push(
         'pick',
         '选出两棵最小的树',
@@ -206,6 +211,8 @@ int main() {
       roots = roots.filter((r) => r !== a && r !== b);
       roots.push(nid);
       queue = sortedRoots();
+      sums.push(weight[nid]);
+      merge={...merge,parent:nid,sums:[...sums]};
       states[nid] = 'insert';
       states[a] = 'default';
       states[b] = 'default';

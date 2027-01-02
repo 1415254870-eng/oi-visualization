@@ -16,9 +16,11 @@ export const binaryInsertSort: AlgorithmMeta = {
     const arr = input.slice(0, 10); const { steps, emit } = lesson(); let comparisons = 0; let writes = 0;
     const push = (anchor: string, phase: string, caption: string, states: Record<number, NodeState> = {}, i = -1, low = -1, high = -1) => {
       emit(anchor, phase,
-      arrayScene(arr.map((v, x) => node(`b${x}`, v, states[x] ?? (x < i ? 'sorted' : 'default'))), [
+      { ...arrayScene(arr.map((v, x) => node(`b${x}`, v, states[x] ?? (x < i ? 'sorted' : 'default'))), [
       { label: 'i', index: i < 0 ? null : i }, { label: 'low', index: low < 0 ? null : low }, { label: 'high', index: high < 0 ? null : high },
-      ]),
+      ]), sortGuide: { kind: 'binary', anchor, i, low, high, gap: 1, j: -1,
+        temp: i < 0 || anchor === 'place' ? null : input[i],
+        hole: anchor === 'move' ? Number(Object.keys(states)[0]) - 1 : ['mid','search','pick'].includes(anchor) ? i : -1 } },
       { i: i < 0 ? '—' : i, low: low < 0 ? '—' : low, high: high < 0 ? '—' : high, 比较次数: comparisons }, caption,
       ).metrics = { comparisons, swaps: 0, writes };
     };

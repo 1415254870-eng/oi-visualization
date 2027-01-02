@@ -81,7 +81,9 @@ export const bubbleSort: AlgorithmMeta = {
         [], n, `未排序区间长度 ${sortedFrom}`,
       );
     const push = (anchor: string, phase: string, caption: string, states: Record<string, NodeState> = {}, extra: Record<string, string | number> = {}) => {
-      emit(anchor, phase, snapshot(states), { 比较次数: comparisons, 交换次数: swaps, ...extra }, caption).metrics = { comparisons, swaps, writes: swaps * 2 };
+      const j = Number(extra.j);
+      emit(anchor, phase, { ...snapshot(states), sortGuide: { kind: 'bubble', anchor, boundary: sortedFrom,
+        j: Number.isInteger(j) ? j : undefined } }, { 比较次数: comparisons, 交换次数: swaps, ...extra }, caption).metrics = { comparisons, swaps, writes: swaps * 2 };
     };
 
     for (let i = 0; i < n - 1; i++) {
@@ -105,6 +107,7 @@ export const bubbleSort: AlgorithmMeta = {
       sortedFrom = n - 1 - i;
       push('pass', '一趟结束', `第 ${i + 1} 趟结束，下标 ${sortedFrom} 的元素已归位。`, {}, { i });
       if (!swapped) {
+        sortedFrom = 0;
         push('done', '提前结束', '本趟没有发生交换，说明序列已整体有序，提前结束。', {}, { i });
         return steps;
       }

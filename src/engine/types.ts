@@ -89,7 +89,28 @@ export type SceneFft = { order: number[]; input: number[]; values: Phasor[]; pro
   | { kind: 'butterfly'; u: number; v: number; a: string; b: string; w: string; product: string; sum: string; difference: string }
   | { kind: 'spectrum'; magnitudes: number[] });
 
+export type SortGuide = { anchor: string } & (
+  | { kind: 'bubble' | 'select'; boundary: number; i?: number; j?: number; min?: number }
+  | { kind: 'insert' | 'binary' | 'shell'; i: number; j: number; gap: number; temp: number | null; hole: number; low?: number; high?: number }
+  | { kind: 'quick'; i: number; j: number; lo: number; hi: number; pivot: number | string }
+  | { kind: 'rank'; k: number; l: number; r: number; q: number; scan: number; pivot: number; checked?: number }
+  | { kind: 'radix'; round: number; digit: number; index: number; buckets: number[][] }
+);
+
+export type DesignGuide =
+  | { kind:'hiring'; order:number[]; i:number; hires:number[]; previous:number; phase:'ready'|'compare'|'decision'|'done' }
+  | { kind:'shuffle'; i:number; j:number; order:number[]; phase:'draw'|'swap'|'done' }
+  | { kind:'subset'; target:number; taken:number[]; i:number; line:number; sum:number }
+  | { kind:'factorial'; formula:string; returning:boolean };
+
+export type DPGuide =
+  | {kind:'lcs'; a:number[]; b:number[]; i:number; j:number; done:boolean}
+  | {kind:'chain'|'bst'; data:number[]; i:number; j:number; k?:number; choices:number[][]; done:boolean}
+  | {kind:'lines'; times:number[]; prev:number[]; done:boolean};
+
 export interface Scene {
+  design?: DesignGuide;
+  sortGuide?: SortGuide;
   vector?: { pairs: number[][]; index: number; current: number; reverse: boolean; appended: boolean };
   rod?: { price: number[]; i: number; j: number; first: number[]; cuts: number[]; anchor: string };
   strings?: { main: string[]; pattern: string[]; i: number; j: number; offset: number; anchor: string; oldJ?: number; count?: number; hitSteps?: number[] };
@@ -128,7 +149,7 @@ export interface Scene {
   matching?: { route: string[] };
   plane?: ScenePlane;
   fft?: SceneFft;
-  dpTable?: { rows: string[]; columns: string[]; corner: string; sources: number[] };
+  dpTable?: { rows: string[]; columns: string[]; corner: string; sources: number[]; guide?:DPGuide };
   dft?: { input: number[]; sample: number | null; k: number; values: Phasor[];
     addition?: { before: Phasor; term: Phasor; angle: number } };
   detached?: string[]; // 链表：这些结点尚未接入链（用于演示 s->next 赋值前的中间状态）
@@ -141,6 +162,8 @@ export interface Scene {
   cols?: number; // array 折行成二维网格（矩阵、哈希表）时每行格子数
   aux?: SceneAux;
   output?: { label: string; values: string[] }; // 累计输出，顺序与当前步骤一致
+  activity?: { jobs:{s:number;t:number;id:number}[]; index:number; chosen:number[]; end:number; phase:'input'|'compare'|'merge'|'sorted'|'check'|'accept'|'skip'|'done'; selectedAt:number[]; sort?:{lo:number;mid:number;hi:number;left:number;right:number;output:number[]} };
+  huffmanMerge?: { round:number; left:string; right:string; parent?:string; a:number; b:number; sums:number[] };
   huffmanQueue?: { id: string; name: string; weight: number; fresh: boolean }[];
   huffman?: { wpl: number; rounds: number[][]; rows: { id: string; symbol: string; weight: number; bits: string; path: string[] }[] };
   bellman?: {

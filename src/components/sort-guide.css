@@ -1,0 +1,18 @@
+.sort-guide { container-type:inline-size; padding:6px; font-size:14px; }
+.stage:fullscreen .sort-guide { width:730px; }
+.sort-info { display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin:2px 0 16px; font-variant-numeric:tabular-nums; }
+.sort-info span { color:var(--accent); font-weight:600; }
+.stage-canvas .sort-guide svg { width:100%; min-width:0; max-height:216px; text-anchor:middle; display:block; margin:auto; }
+.sort-help { color:var(--text-2); line-height:1.6; border-left:3px solid var(--accent); padding:7px 10px; background:var(--accent-soft); }
+.sort-buckets { display:grid; grid-template-columns:repeat(10,1fr); gap:3px; margin-bottom:12px; }
+.sort-buckets div { display:flex; flex-direction:column; gap:3px; border:1px solid var(--border); border-radius:5px; background:var(--bg); text-align:center; font-size:clamp(11px,3cqw,15px); min-height:58px; }
+.sort-buckets b { padding:4px 0; background:var(--surface-2); color:var(--muted); }
+.sort-buckets .bucket-now { border-color:var(--accent); background:var(--accent-soft); }
+.sort-buckets .bucket-now b { color:white; background:var(--accent); }
+.sort-buckets .bucket-now span:last-child { font-weight:700; color:var(--accent); }
+@media (prefers-reduced-motion:no-preference) { .sort-value { transition:transform .32s ease-in-out; } }
+@container (max-width:440px) { .sort-guide .sort-info,.sort-guide .sort-help { font-size:12px; } }
+@container (max-width:440px) {
+  .sort-long text[font-size="13"], .sort-long .short-label { font-size:19px; }
+  .sort-long .sort-value text { font-size:21px; letter-spacing:-.04em; }
+}

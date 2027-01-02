@@ -85,7 +85,10 @@ export const selectSort: AlgorithmMeta = {
         [], n, `已归位 ${sortedUpto} 个`,
       );
     const push = (anchor: string, phase: string, caption: string, states: Record<string, NodeState> = {}, extra: Record<string, string | number> = {}) => {
-      emit(anchor, phase, snapshot(states), { 比较次数: comparisons, 交换次数: swaps, ...extra }, caption).metrics = { comparisons, swaps, writes: swaps * 2 };
+      const index = (key: string) => typeof extra[key] === 'number' ? extra[key] : undefined;
+      emit(anchor, phase, { ...snapshot(states), sortGuide: { kind: 'select', anchor,
+        boundary: sortedUpto + (anchor === 'swap' ? 1 : 0), i: index('i'), j: index('j'), min: index('minPos') } },
+        { 比较次数: comparisons, 交换次数: swaps, ...extra }, caption).metrics = { comparisons, swaps, writes: swaps * 2 };
     };
 
     for (let i = 0; i < n - 1; i++) {

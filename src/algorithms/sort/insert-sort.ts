@@ -98,7 +98,8 @@ export const insertSort: AlgorithmMeta = {
       ];
       emit(anchor,
         phase,
-        arrayScene(nodes, pointers, n, `有序区 0 ~ ${sortedCount - 1}，待插入元素 ${temp === null ? '—' : temp}`),
+        { ...arrayScene(nodes, pointers, n), sortGuide: { kind: 'insert', anchor, i, j, temp, gap: 1,
+          hole: temp === null || anchor === 'outer' ? -1 : j + 1 } },
         {
           temp: temp === null ? '—' : temp,
           i,

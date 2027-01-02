@@ -127,7 +127,8 @@ export const shellSort: AlgorithmMeta = {
         { label: 'j', index: j >= 0 && j < n ? j : null },
       ];
       emit(anchor, phase,
-      arrayScene(nodes, pointers, n, `增量 d = ${d} · 下标相差 ${d} 的元素同色，属于同一组`),
+      { ...arrayScene(nodes, pointers, n), sortGuide: { kind: 'shell', anchor, i, j, gap: d, temp,
+        hole: temp === null || anchor === 'outer' ? -1 : anchor === 'move' ? j : j + d } },
       { 增量: d, i, j, temp: temp === null ? '—' : temp, 比较次数: comparisons },
       caption,
       ).metrics = { comparisons, swaps: 0, writes };

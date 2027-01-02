@@ -1,7 +1,10 @@
+import { ActivityDiagram } from './GreedyDiagram';
+import { DesignDiagram } from './DesignDiagram';
 import { useTranslate } from '../i18n';
 import { forwardRef, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { EdgeState, ListLink, NodeState, Scene, SceneEdge } from '../engine/types';
 import { layoutGraph, layoutTree, type LayoutPoint } from '../engine/layout';
+import { SortDiagram } from './SortDiagram';
 import { GraphDetails, componentColors } from './GraphDetails';
 import { BellmanPanel, DistanceQueue, EdgeOrder, Timing } from './GraphProgress';
 import { PlaneSvg, TeachingLegend, TeachingNetwork, TeachingStep } from './TeachingGraph';
@@ -157,7 +160,9 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
           })),
         } : scene.teaching} splitDirections={!!scene.flow?.sent && !actual} />}
         <div className={'stage-canvas' + (scene.teaching ? ' teaching-canvas' : '')} ref={canvasRef} onScroll={syncHint}>
-          {scene.rod ? <RodDiagram data={scene.rod} nodes={scene.nodes}/>
+          {scene.design && <DesignDiagram scene={scene} data={scene.design}/>}
+          {scene.activity ? <ActivityDiagram data={scene.activity} onSeek={onSeek} speed={speed} stepIndex={stepIndex}/> : scene.design && scene.design.kind!=='factorial' ? null : scene.sortGuide ? <SortDiagram data={scene.sortGuide} scene={scene}/>
+            : scene.rod ? <RodDiagram data={scene.rod} nodes={scene.nodes}/>
             : scene.strings ? <StringDiagram data={scene.strings} scene={scene} onSeek={onSeek}/>
             : scene.machine ? <MachineDiagram data={scene.machine}/>
             : scene.heap ? <HeapDiagram nodes={scene.nodes} heap={scene.heap} capacity={scene.capacity ?? scene.nodes.length} speed={speed} stepIndex={stepIndex} />
@@ -175,6 +180,8 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
                   <span><b>{a} + {b}</b> {rest.join('  ')}</span>
                   <strong>→ {a + b}</strong>
                 </div>)}
+              <p className="hf-total">{t('每次合并，两棵子树的所有叶子都加深一层。')}<br/>
+                WPL = {scene.huffman.rounds.map(([a,b])=>a+b).join(' + ')} = {scene.huffman.wpl}</p>
             </div>
             <div className="graph-details-stage">
             <div className="graph-details-graph"><TreeGraphSvg scene={pathScene} compact onSelectVertex={setSelectedVertex}
@@ -228,7 +235,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
             scene.layout === 'stack' || scene.layout === 'call-stack' ? <StackSvg scene={scene} /> :
               scene.layout === 'ring-queue' ? <RingQueueSvg scene={scene} /> : <LinearSvg scene={scene} />}
         </div>
-      {scene.aux && !scene.strings && !scene.merge && !scene.aux.layout && (
+      {scene.aux && !scene.sortGuide && !scene.strings && !scene.merge && !scene.aux.layout && (
         <div className="aux-wrap">
           <span className="aux-label">{t(scene.aux.label)}</span>
           <div className="aux-row">
@@ -262,7 +269,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
         {hintRight && <span className="scroll-hint" aria-hidden="true" />}
       </div>
       <div className="legend">
-        {scene.rod || scene.machine || scene.strings ? null : scene.layout === 'string-match' && scene.output ? <>
+        {scene.activity || scene.design || scene.sortGuide || scene.rod || scene.machine || scene.strings ? null : scene.layout === 'string-match' && scene.output ? <>
           <span className="legend-item"><i style={{ background: COLOR.compare.fill, borderColor: COLOR.compare.stroke }} />{t('正在比较')}</span>
           <span className="legend-item"><i style={{ background: COLOR.delete.fill, borderColor: COLOR.delete.stroke }} />{t('失配')}</span>
           <span className="legend-item"><i style={{ background: COLOR.found.fill, borderColor: COLOR.found.stroke }} />{t(phase === '完成' ? '匹配起点' : '已匹配字符')}</span>

@@ -28,6 +28,33 @@ try {
    [['v1','v2'],['v0','v3'],['v0','v3','v4'],['v1','v2','v5'],['v2'],['v3']]);
  assert.deepEqual(last('oi/automaton',[1,1,1,1,1,1]).scene.machine.hits,[0,1,2]);
  assert.deepEqual(last('oi/automaton',[1,2,2,1]).scene.machine.hits,[]);
+ const activities=getAlgorithm('greedy/activity').generate([7,4,1,4,3,5,7,7]);
+ assert.deepEqual(activities.at(-1).scene.activity.chosen,[2,1,4]);
+ const frames=activities.map(s=>s.scene.activity);
+ assert.deepEqual(frames[0].jobs.map(v=>v.id),[1,2,3,4]);
+ const sortedAt=frames.findIndex(f=>f.phase==='sorted');
+ assert.deepEqual(frames[sortedAt].jobs.map(v=>v.id),[2,3,1,4]);
+ assert.ok(frames.slice(0,sortedAt).some(f=>f.phase==='compare'));
+ assert.ok(frames.slice(0,sortedAt+1).every(f=>!f.chosen.length));
+ assert.equal(frames[sortedAt+4].phase,'skip');
+ assert.equal(frames[sortedAt+6].end,4);
+ assert.deepEqual(frames.at(-1).selectedAt.map(i=>frames[i].chosen.at(-1)),[2,1,4]);
+ const hSteps=getAlgorithm('tree/huffman').generate([4,2,2,7]);
+ for(const {scene} of hSteps.filter(s=>s.scene.huffmanMerge?.parent)){
+   const {parent,a,b}=scene.huffmanMerge;
+   const children=scene.edges.filter(e=>e.from===parent);
+   assert.deepEqual(children.map(e=>e.label),['0','1']);
+   assert.deepEqual(children.map(e=>Number(scene.nodes.find(x=>x.id===e.to).value)),[a,b]);
+ }
+ assert.equal(hSteps.at(-2).scene.huffmanMerge.sums.reduce((a,b)=>a+b,0),hSteps.at(-1).scene.huffman.wpl);
+ const treeSteps=getAlgorithm('dp/optimal-bst').generate([3,1,4,2]);
+ const trial=treeSteps.at(-2).scene.dpTable.guide;
+ assert.equal(trial.k,3);
+ assert.equal(trial.choices[0][3],2);
+ assert.equal(treeSteps[1].scene.dpTable.guide.choices[0][3],-1);
+ assert.equal(last('dp/optimal-bst',[0,0,0]).scene.dpTable.guide.choices[0][2],0);
+ assert.equal(last('dp/matrix-chain',[10,30,5,60]).scene.dpTable.guide.choices[0][2],1);
+ assert.equal(last('dp/assembly-line',[0,9,9,0]).scene.dpTable.guide.prev[3],0);
  assert.match(last('dp/lcs-numbers',[1,2,3,2,1,3]).caption,/2/);
  assert.match(last('dp/matrix-chain',[10,30,5,60]).caption,/4500/);
  assert.match(last('dp/assembly-line',[4,5,3,2,6,3]).caption,/11/);
@@ -152,6 +179,21 @@ try {
    assert.deepEqual(fft,dftPadded,`FFT mismatch for ${a}; DFT ${dft}`);
  }
  assert.match(last('fft/polynomial',[2,1,2,3]).caption,/17/);
+ for(const input of [[0,0],[4,7,2,9,5],[1,3,3,0,1,3,9,9,8,0]]) {
+   const steps=getAlgorithm('oi/hiring').generate(input);
+   const {order}=steps[0].scene.design;
+   assert.deepEqual([...order].sort((a,b)=>a-b),input.map((_,i)=>i));
+   const hires=[];
+   order.forEach((id,i)=>{
+     const before=steps[2*i+1].scene.design,after=steps[2*i+2].scene.design;
+     assert.equal(before.previous,hires.at(-1)??-1);
+     assert.deepEqual(before.hires,hires);
+     if(!hires.length||input[id]>input[order[hires.at(-1)]])hires.push(i);
+     assert.deepEqual(after.hires,hires);
+   });
+   assert.equal(steps.at(-1).vars.雇佣次数,hires.length);
+ }
+ assert.deepEqual(last('oi/backtracking',[4,2,2,3]).scene.design.taken,[0,1]);
  assert.match(last('oi/backtracking',[7,2,3,4]).caption,/找到/);
  assert.match(last('oi/backtracking',[20,2,3,4]).caption,/不存在/);
  assert.equal(last('geometry/hull',[0,0,2,0,2,2,0,2,1,1]).scene.teaching.facts[0].value,'A → B → C → D');

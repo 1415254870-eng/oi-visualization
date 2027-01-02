@@ -92,6 +92,10 @@ export const factorial: AlgorithmMeta = {
             ? `当前调用 ${stack.at(-1)} · 递归深度 ${stack.length}`
             : `调用栈已清空 · fact(${n}) = ${extra.返回值}`),
           layout: 'call-stack',
+          design: { kind:'factorial', returning: extra.返回值 !== undefined,
+            formula: cur === null ? `fact(${n}) = ${extra.返回值}` : cur === 0 ? 'fact(0) = 1' :
+              anchor === 'mul' ? `fact(${cur}) = ${cur} × ${Number(extra.返回值) / cur} = ${extra.返回值}` :
+              `fact(${cur}) = ${cur} × fact(${cur-1})` },
         },
         {
           当前n: cur === null ? '—' : cur,

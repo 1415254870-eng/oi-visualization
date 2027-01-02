@@ -1,3 +1,4 @@
+import { HuffmanMerge } from './GreedyDiagram';
 import { useTranslate } from '../i18n';
 import type { Scene } from '../engine/types';
 
@@ -29,6 +30,7 @@ export function GraphDetails({ scene }: { scene: Scene }) {
             <td>{fresh ? t('新入队') : i < 2 ? t(picking ? '本轮取出' : '待取出') : '—'}</td>
           </tr>)}</tbody>
       </table>
+      {scene.huffmanMerge && <HuffmanMerge data={scene.huffmanMerge} position={rows.findIndex(r=>r.fresh)+1}/>}
       <div className="huffman-sum">{b ? <>
         {t(picking ? '本轮合并' : '下一次合并')}
         <strong>{a.weight} + {b.weight} = {a.weight + b.weight}</strong>
