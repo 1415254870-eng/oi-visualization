@@ -1,6 +1,17 @@
 import { useTranslate } from '../i18n';
 import type { Scene } from '../engine/types';
 
+// 按根顶点的固定编号取色，合并后其它分量不会跟着换色。
+const palette = ['#2162C7', '#A74283', '#00816C', '#7444BD', '#BA5707', '#047698'];
+export function componentColors(scene: Scene) {
+  const colors = new Map<string, string>();
+  for (const { root, members } of scene.disjointSet?.groups ?? []) {
+    const color = palette[scene.nodes.findIndex(n => n.value === root)];
+    for (const member of members) colors.set(member, color);
+  }
+  return colors;
+}
+
 /** 图旁的教学状态面板：只读取当前步骤快照，回退时无需额外维护状态。 */
 export function GraphDetails({ scene }: { scene: Scene }) {
   const t = useTranslate();
@@ -57,12 +68,14 @@ export function GraphDetails({ scene }: { scene: Scene }) {
   }
   if (scene.disjointSet) {
     const { groups, parents, current } = scene.disjointSet;
+    const colors = componentColors(scene);
     return <div className="graph-details kruskal-details">
       <h3>{t("连通分量（")}{groups.length}）</h3>
       <div className="component-groups" aria-label={t("并查集分组")}>
         {groups.map((group) => {
           const involved = current && (group.members.includes(current.from) || group.members.includes(current.to));
-          return <div className={`component-card${involved ? ` component-${current.action}` : ''}`} key={group.root} data-root={group.root}>
+          return <div className={`component-card${involved ? ` component-${current.action}` : ''}`} key={group.root} data-root={group.root}
+            style={{ color: colors.get(group.root), borderColor: colors.get(group.root) }}>
             <span className="component-root">{t("根：")}{t(group.root)}</span>
             <div>{group.members.map((member) => <span className="component-member" key={member}>{t(member)}</span>)}</div>
           </div>;
@@ -70,7 +83,7 @@ export function GraphDetails({ scene }: { scene: Scene }) {
       </div>
       <h3>{t("父指针 parent")}</h3>
       <div className="parent-grid" aria-label={t("并查集父指针")}>
-        {parents.map((row) => <span key={row.vertex} data-vertex={row.vertex}>{t(row.vertex)} → {t(row.parent)}</span>)}
+        {parents.map((row) => <span key={row.vertex} data-vertex={row.vertex} style={{ borderLeft: '5px solid ' + colors.get(row.vertex) }}>{t(row.vertex)} → {t(row.parent)}</span>)}
       </div>
       <div className="graph-detail-note">
         {t(current ? <>{t("考察边 ")}{t(current.from)}—{t(current.to)}{t("，考察前的根为 ")}{t(current.roots[0])}、{t(current.roots[1])}。<br />

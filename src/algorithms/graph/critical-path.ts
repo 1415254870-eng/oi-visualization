@@ -111,6 +111,7 @@ export const criticalPath: AlgorithmMeta = {
     let cur = -1;
     let actText = '—';
     let critCount = 0;
+    const activities: { name: string; early: number; late: number }[] = [];
 
     const push = (anchor: string, phase: string, caption: string) => {
       const nodes = VEX.slice(0, n).map((v, i) =>
@@ -128,11 +129,19 @@ export const criticalPath: AlgorithmMeta = {
       });
       emit(anchor,
         phase,
-        graphScene(
+        { ...graphScene(
           nodes,
           edges,
           `ve / vl 已求出 ${veDone.filter(Boolean).length} / ${vlDone.filter(Boolean).length} 个事件　关键活动 ${critCount} 条`,
         ),
+          timing: {
+            current: cur, phase: anchor,
+            candidates: anchor === 've' ? aedges.filter(([,b]) => b === cur).map(([a,,w]) => ve[a] + w)
+              : anchor === 'vl' ? aedges.filter(([a]) => a === cur).map(([,b,w]) => vl[b] - w) : [],
+            events: nodes.map(({ value }, i) => ({ name: value, early: veDone[i] ? ve[i] : null, late: vlDone[i] ? vl[i] : null })),
+            activities: [...activities],
+          },
+        },
         {
           最早ve: VEX.slice(0, n).map((v, i) => `${v}:${veDone[i] ? ve[i] : '-'}`).join(' '),
           最迟vl: VEX.slice(0, n).map((v, i) => `${v}:${vlDone[i] ? show(vl[i]) : '-'}`).join(' '),
@@ -208,6 +217,7 @@ export const criticalPath: AlgorithmMeta = {
     for (const [a, b, w] of aedges) {
       cur = -1;
       const slack = vl[b] - w - ve[a];
+      activities.push({ name: VEX[a] + '→' + VEX[b], early: ve[a], late: vl[b] - w });
       if (slack === 0) {
         critCount += 1;
         crit[a] = true;

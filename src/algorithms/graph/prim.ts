@@ -127,6 +127,10 @@ export const primMst: AlgorithmMeta = {
       return match ? VEX[match[0] === v ? match[1] : match[0]] : null;
     };
     let beforeCosts: number[] = [];
+    const ranked = () => wedges.filter(([a,b]) => selected[a] !== selected[b])
+      .map(([a,b,weight]) => ({ from: selected[a] ? a : b, to: selected[a] ? b : a, weight }))
+      .sort((a,b) => a.weight - b.weight || a.to - b.to);
+    let roundEdges: ReturnType<typeof ranked> = [];
     let beforeCandidates: (string | null)[] = [];
 
     const push = (anchor: string, phase: string, caption: string, roundCost: number | string) => {
@@ -141,6 +145,10 @@ export const primMst: AlgorithmMeta = {
         phase,
         {
           ...graphScene(nodes, edges, `已选集合 U = {${setOf()}}，累计权值 ${total}`),
+          edgeOrder: (anchor === 'pick' ? roundEdges : ranked()).map(({from,to,weight}, k) => ({
+            label: VEX[from] + '–' + VEX[to], weight,
+            state: k ? 'wait' : anchor === 'pick' ? 'tree' : 'check',
+          })),
           primTable: VEX.slice(0, n).map((vertex, index) => ({ vertex,
             lowcost: selected[index] ? 0 : Number.isFinite(cur[index]) ? cur[index] : null,
             candidate: candidate(index, cur[index]), selected: selected[index],
@@ -168,6 +176,7 @@ export const primMst: AlgorithmMeta = {
       beforeCosts = cur;
       beforeCandidates = cur.map((cost, index) => candidate(index, cost));
       const crossing = wedges.filter(([a, b]) => selected[a] !== selected[b]);
+      roundEdges = ranked();
       for (const [a, b] of crossing) eStates[eKey(a, b)] = 'candidate';
       const desc = crossing.map(([a, b, w]) => `(${VEX[a]},${VEX[b]})${w}`).join('、');
       push('scan', '扫描候选边', `横跨 U 与 V-U 的候选边：${desc}，取其中权值最小者。`, '—');

@@ -13,6 +13,10 @@ export function checkBellmanFordExit(algorithms) {
       assert.ok(algorithm);
       const trace = algorithm.generate([n]);
       assert.equal(trace.length, totalSteps);
+      const final = trace.at(-1).scene.bellman;
+      assert.deepEqual(final.minimum, [n === 5 ? 'E' : n === 4 ? 'D' : 'B']);
+      assert.deepEqual(final.history.map(h => h.distance), n === 5 ? [6,2] : n === 4 ? [6,4] : [6]);
+      assert.deepEqual(trace[0].scene.bellman.history, []);
       assert.deepEqual(trace.filter((step) => step.anchor === 'round').map((step) => step.vars.轮次), [1, 2]);
       assert.equal(trace.filter((step) => step.phase === '松弛成功').length, updates);
       assert.deepEqual(trace.slice(-3).map((step) => step.anchor), ['quiet', 'check', 'done']);

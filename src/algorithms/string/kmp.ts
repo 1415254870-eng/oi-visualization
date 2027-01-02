@@ -251,6 +251,7 @@ export const kmpMatch: AlgorithmMeta = {
     let j = 0;
     let compares = 0;
     const starts: number[] = [];
+    const hitSteps: number[] = [];
 
     const matchPush = (
       anchor: string,
@@ -267,7 +268,7 @@ export const kmpMatch: AlgorithmMeta = {
         anchor === 'kmpDone' ? '完成' : '匹配',
         {
           ...stringMatchScene(mainNodes, patternNodes, offset, i, done ? -1 : j, ''),
-          strings: { main: S, pattern: T, i, j, offset, anchor, count: compares,
+          strings: { main: S, pattern: T, i, j, offset, anchor, count: compares, hitSteps: [...hitSteps],
             oldJ: anchor === 'kmpResume' ? m : anchor === 'kmpBack' ? Number(steps.at(-1)?.vars.j) : undefined },
           aux: nextAux(done ? -1 : anchor === 'kmpResume' ? m : j),
           output: { label: '匹配起点（下标从 0 开始）', values: starts.map(String) },
@@ -304,6 +305,7 @@ export const kmpMatch: AlgorithmMeta = {
         if (j === m) {
           const start = i - m;
           starts.push(start);
+          hitSteps.push(steps.length);
           const hit: Record<number, NodeState> = {};
           for (let x = start; x < i; x++) hit[x] = 'found';
           matchPush('kmpFound', `第 ${starts.length} 次匹配成功，起点 ${i} − ${m} = ${start}，加入列表。`, hit);

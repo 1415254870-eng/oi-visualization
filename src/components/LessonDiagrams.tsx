@@ -66,7 +66,7 @@ export function RodDiagram({ data, nodes }: Data<'rod'> & { nodes: Scene['nodes'
   </div>;
 }
 
-export function StringDiagram({ data, scene }: Data<'strings'> & { scene: Scene }) {
+export function StringDiagram({ data, scene, onSeek }: Data<'strings'> & { scene: Scene; onSeek?: (index: number) => void }) {
   const t = useTranslate();
   const { main, pattern, i, j, offset, anchor, oldJ, count } = data;
   const build = count === undefined, kmp = !!scene.aux;
@@ -78,7 +78,8 @@ export function StringDiagram({ data, scene }: Data<'strings'> & { scene: Scene 
   const cols = main.length + pattern.length;
   const top = build ? 'T' : 'S', bottom = build ? 'T′' : 'T';
   const fallback = oldJ !== undefined;
-  const result = anchor === 'kmpDone' ? t('匹配起点') + ' [' + scene.output?.values.join(', ') + ']' :
+  const starts = scene.output?.values ?? [];
+  const result = anchor === 'kmpDone' ? (starts.length ? t('完整匹配') + ' × ' + starts.length : t('匹配失败')) :
     anchor === 'found' ? t('匹配起点') + ' = ' + offset : hit ? t('匹配成功') : anchor === 'fail' ? t('匹配失败') :
     fallback ? kmp ? `i = ${i} · j ← next[${oldJ}] = ${j} · → ${oldJ-j}` :
       `i: ${i-1+oldJ} → ${i} · j: ${oldJ} → 0 · → 1` :
@@ -92,7 +93,7 @@ export function StringDiagram({ data, scene }: Data<'strings'> & { scene: Scene 
         const p = lower ? x : x - offset;
         const head = !done && !hit && (lower ? x === j : x === i);
         const start = !lower && scene.output?.values.includes(String(x));
-        return <b key={x} style={{width: 100/cols+'%'}} className={head ? cmp && !same ? 'miss' : 'focus' :
+        return <b key={x} data-match-start={start || undefined} style={{width: 100/cols+'%'}} className={head ? cmp && !same ? 'miss' : 'focus' :
           p >= 0 && p < matched ? 'ok' : start ? 'price' : ''}>
           <small>{x}</small>{c}{head && <em>{lower ? '↑ j' : 'i ↓'}</em>}
         </b>;
@@ -102,6 +103,18 @@ export function StringDiagram({ data, scene }: Data<'strings'> & { scene: Scene 
   return <div className="lesson-diagram string-view">
     <header><strong>{build ? t('求 next') : kmp ? 'KMP' : 'BF'}</strong>
       <span>{t('对齐位置')} {offset}　{build ? t('公共前后缀长度') + ' ' + matched : t('比较次数') + ' ' + count}</span></header>
+    {kmp && !build && <div className="kmp-record output-sequence">
+      <strong>{t('完整匹配')} × {starts.length}</strong>
+      <span>{t('起点')}</span>
+      {starts.length ? starts.map((value, index) => {
+        const step = data.hitSteps?.[index];
+        const range = `S[${value}…${Number(value) + pattern.length - 1}]`;
+        return <button key={value} className="aux-cell" disabled={!onSeek || step === undefined}
+          title={range} aria-label={t('回看匹配') + ' ' + range} aria-current={hit && offset===Number(value) ? 'step' : undefined}
+          onClick={() => { if (step !== undefined) onSeek?.(step); }}>{value}</button>;
+      }) : '—'}
+      {!!starts.length && onSeek && <small>{t('点击起点回看')}</small>}
+    </div>}
     <div className="string-board">
       {row(main,false)}
       <div className="string-bridge">{cmp && <b className={same ? 'equal' : 'unequal'} style={{left:(i+.5)*100/cols+'%'}}>{same?'=':'≠'}</b>}</div>

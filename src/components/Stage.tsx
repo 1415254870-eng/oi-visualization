@@ -2,7 +2,8 @@ import { useTranslate } from '../i18n';
 import { forwardRef, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { EdgeState, ListLink, NodeState, Scene, SceneEdge } from '../engine/types';
 import { layoutGraph, layoutTree, type LayoutPoint } from '../engine/layout';
-import { GraphDetails } from './GraphDetails';
+import { GraphDetails, componentColors } from './GraphDetails';
+import { BellmanPanel, DistanceQueue, EdgeOrder, Timing } from './GraphProgress';
 import { PlaneSvg, TeachingLegend, TeachingNetwork, TeachingStep } from './TeachingGraph';
 import { VectorRows, RodDiagram, StringDiagram, MachineDiagram } from './LessonDiagrams';
 import { MergeDiagram } from './MergeDiagram';
@@ -157,7 +158,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
         } : scene.teaching} splitDirections={!!scene.flow?.sent && !actual} />}
         <div className={'stage-canvas' + (scene.teaching ? ' teaching-canvas' : '')} ref={canvasRef} onScroll={syncHint}>
           {scene.rod ? <RodDiagram data={scene.rod} nodes={scene.nodes}/>
-            : scene.strings ? <StringDiagram data={scene.strings} scene={scene}/>
+            : scene.strings ? <StringDiagram data={scene.strings} scene={scene} onSeek={onSeek}/>
             : scene.machine ? <MachineDiagram data={scene.machine}/>
             : scene.heap ? <HeapDiagram nodes={scene.nodes} heap={scene.heap} capacity={scene.capacity ?? scene.nodes.length} speed={speed} stepIndex={stepIndex} />
             : scene.merge ? <MergeDiagram scene={scene} data={scene.merge} />
@@ -189,12 +190,23 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
               </table>
               <p className="graph-detail-note">{t("左边为 0，右边为 1。选择叶子或表中字符可高亮编码路径。")}</p>
             </div>
-          </div></> : scene.huffmanQueue || scene.primTable || scene.disjointSet ? <div className={scene.huffmanQueue ? 'graph-details-stage huffman-stage' : 'graph-details-stage'}>
+          </div></> : scene.bellman ? <div className="graph-details-stage ranked-graph">
             <div className="graph-details-graph"><TreeGraphSvg scene={scene} compact /></div>
-            <GraphDetails scene={scene} />
-          </div> : scene.shortestPath ? <div className="shortest-path-stage">
-            <div className="shortest-path-graph"><TreeGraphSvg scene={pathScene} compact onSelectVertex={setSelectedVertex} /></div>
-            <ShortestPathTable data={scene.shortestPath} selected={selectedVertex} onSelect={setSelectedVertex} />
+            <BellmanPanel data={scene.bellman}/>
+          </div> : scene.huffmanQueue || scene.primTable || scene.disjointSet || scene.timing ? <div className={scene.huffmanQueue ? 'graph-details-stage huffman-stage' : 'graph-details-stage ranked-graph'}>
+            <div className="graph-details-graph"><TreeGraphSvg scene={scene} compact />
+              {!!scene.timing?.activities.length && <Timing data={scene.timing}/>}
+            </div>
+            {scene.timing ? <Timing data={scene.timing} activity={!!scene.timing.activities.length}/> :
+              scene.edgeOrder ? <div className="rank-stack"><EdgeOrder scene={scene}/><GraphDetails scene={scene}/></div>
+              : <GraphDetails scene={scene} />}
+          </div> : scene.shortestPath ? <div className="shortest-path-stage ranked-graph">
+            <div className="shortest-path-graph"><TreeGraphSvg scene={pathScene} compact onSelectVertex={setSelectedVertex} />
+            </div>
+            <div className="rank-stack">
+              <DistanceQueue data={scene.shortestPath}/>
+              <ShortestPathTable data={scene.shortestPath} selected={selectedVertex} onSelect={setSelectedVertex} />
+            </div>
           </div> : scene.vector ? <div className="adjacency-stage">
             <div className="adjacency-graph"><TreeGraphSvg scene={scene} compact /></div>
             <div className="adjacency-table"><VectorRows scene={scene} data={scene.vector} /></div>
@@ -237,7 +249,7 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
           </div>
         </div>
       )}
-          {scene.output && <div className="aux-wrap output-sequence" aria-label={t(scene.output.label)}>
+          {scene.output && !scene.strings && <div className="aux-wrap output-sequence" aria-label={t(scene.output.label)}>
             <span className="aux-label">{t(scene.output.label)}</span>
             <div className="aux-row">
               {scene.output.values.length ? scene.output.values.map((value, index) => <span className="output-item" key={index}>
@@ -264,12 +276,15 @@ export const Stage = forwardRef<HTMLDivElement, Props>(function Stage({ scene, p
           <span className="legend-item"><i style={{ background: EDGE_COLOR.active }} />{t("所选编码路径")}</span>
         </> : scene.distanceMatrix ? <TeachingLegend items={[
           { state: 'active', label: '到中转点' }, { state: 'candidate', label: '从中转点出发' }, { state: 'tree', label: scene.distanceMatrix.updated ? '已更新的距离' : '目标格' },
-        ]}/> : scene.primTable || scene.disjointSet ? <>
+        ]}/> : scene.timing || scene.bellman ? null : scene.disjointSet ? <>
+          <span className="legend-item">{t('同色顶点属于同一连通分量')}</span>
+          <span className="legend-item"><i style={{ background: '#E89A00' }}/>{t('正在考察')}</span>
+          <span className="legend-item"><i style={{ background: '#DC394C' }}/>{t('同分量成环')}</span>
+        </> : scene.primTable ? <>
           <span className="legend-item"><i style={{ background: EDGE_COLOR.tree }} />{t("已选生成树边")}</span>
           <span className="legend-item"><i style={{ background: EDGE_COLOR.candidate }} />{t("候选边／最小候选")}</span>
           <span className="legend-item"><i style={{ background: EDGE_COLOR.active }} />{t("正在考察")}</span>
-          <span className="legend-item"><i style={{ background: COLOR.insert.fill, borderColor: COLOR.insert.stroke }} />{t(scene.primTable ? '本轮刷新' : '合并分量')}</span>
-          {scene.disjointSet && <span className="legend-item"><i style={{ background: COLOR.delete.fill, borderColor: COLOR.delete.stroke }} />{t("同分量成环")}</span>}
+          <span className="legend-item"><i style={{ background: COLOR.insert.fill, borderColor: COLOR.insert.stroke }} />{t('本轮刷新')}</span>
         </> : scene.shortestPath ? <>
           <span className="legend-item"><i style={{ background: COLOR.found.fill, borderColor: COLOR.found.stroke }} />{t("距离已确定")}</span>
           <span className="legend-item"><i style={{ background: COLOR.active.fill, borderColor: COLOR.active.stroke }} />{t("待确定顶点")}</span>
@@ -369,6 +384,8 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
   const markerId = useId();
   const markerUrl = (suffix: string) => `url(#${markerId}-${suffix})`;
   const edges: SceneEdge[] = scene.edges ?? [];
+  const colors = scene.disjointSet && componentColors(scene);
+  const current = scene.disjointSet?.current;
   const isTree = scene.kind === 'tree';
   const lay = isTree
     ? layoutTree(scene.nodes, edges, { nodeR: NODE_R })
@@ -414,7 +431,9 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
         if (!a || !b) return null;
         const st = e.state ?? 'default';
         const markedPath = (scene.graphTrace || scene.teaching?.legend) && st === 'tree';
-        const stroke = markedPath ? COLOR.found.stroke : scene.teaching?.legend && st === 'candidate' ? '#B35D08' : EDGE_COLOR[st];
+        const stroke = colors && st === 'tree' ? colors.get(scene.nodes.find(n => n.id === e.from)!.value)
+          : colors && st === 'active' ? '#E89A00' : colors && st === 'reject' ? '#DC394C'
+          : markedPath ? COLOR.found.stroke : scene.teaching?.legend && st === 'candidate' ? '#B35D08' : EDGE_COLOR[st];
         const dashed = st === 'candidate' || st === 'reject' || st === 'removed';
         const marker =
           e.directed || isTree || e.bidirectional
@@ -438,7 +457,7 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
               x2={b.x + offsetX - (b.x - a.x) * inset}
               y2={b.y + offsetY - (b.y - a.y) * inset}
               stroke={stroke}
-              strokeWidth={scene.teaching?.legend && (st === 'active' || st === 'candidate' || markedPath) ? 3.5 : st === 'active' || markedPath ? 2.4 : 1.6}
+              strokeWidth={colors && st !== 'default' ? 5 : scene.teaching?.legend && (st === 'active' || st === 'candidate' || markedPath) ? 3.5 : st === 'active' || markedPath ? 2.4 : 1.6}
               strokeDasharray={dashed ? '5 4' : undefined}
               markerEnd={marker}
               markerStart={e.bidirectional ? marker : undefined}
@@ -469,19 +488,23 @@ export function TreeGraphSvg({ scene, compact = false, onSelectVertex, vertexLab
         if (!p) return null;
         const select = !vertexLabels || vertexLabels.has(n.id) ? onSelectVertex : undefined;
         const c = scene.graphTrace && n.state === 'visited' ? COLOR.found : COLOR[n.state ?? 'default'];
+        const color = colors?.get(n.value);
         return (
           <g key={n.id} role={select ? 'button' : undefined} tabIndex={select ? 0 : undefined}
             aria-label={t(select ? `查看 ${vertexLabels?.get(n.id) ?? n.value} 的路径` : undefined)}
             onClick={select ? () => select(n.id) : undefined}
             onKeyDown={select ? (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(n.id); } } : undefined}
             style={{ cursor: select ? 'pointer' : undefined, transform: `translate(${p.x}px, ${p.y}px)`, transition: 'transform 340ms cubic-bezier(0.22, 0.8, 0.2, 1)' }}>
-            <circle r={NODE_R} strokeWidth="1.4" style={{ fill: c.fill, stroke: c.stroke, transition: 'fill 200ms ease, stroke 200ms ease' }} />
+            {current && current.action !== 'union' && [current.from,current.to].includes(n.value) &&
+              <circle r={NODE_R + 5} fill="none" strokeWidth="3" stroke={current.action === 'reject' ? '#DC394C' : '#E89A00'}/>}
+            {scene.bellman?.minimum.includes(n.value) && <circle r={NODE_R + 5} fill="#FFE8A1" stroke="#D98A00" strokeWidth="4"/>}
+            <circle data-member={color ? n.value : undefined} r={NODE_R} strokeWidth="1.4" style={{ fill: color ?? c.fill, stroke: color ?? c.stroke, transition: 'fill 200ms ease, stroke 200ms ease' }} />
             <text
               textAnchor="middle"
               dominantBaseline="central"
               fontSize={scene.teaching?.legend ? 18 : n.value.length > 2 ? 12 : 14}
               fontFamily="monospace"
-              fill="#2C2C2A"
+              fill={color ? 'white' : '#2C2C2A'}
             >
               {t(n.value)}
             </text>

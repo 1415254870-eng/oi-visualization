@@ -19,6 +19,11 @@ test('KMP 记录重叠起点，回退、继续和更换输入都同步更新', a
   await bar.getByTitle('跳到结尾 (End)').click();
   await expect(matches).toHaveText(['0','1','2']);
   await expect(nextMatch).toBeDisabled();
+  await expect(page.locator('[data-match-start]')).toHaveCount(3);
+  await matches.nth(1).click();
+  await expect(bar.locator('.caption-text')).toContainText('第 2 次匹配成功');
+  await expect(matches).toHaveText(['0','1']);
+  await expect(page.locator('.string-view header')).toContainText('对齐位置 1');
   await page.locator('#dsv-pattern').fill('b');
   await page.getByRole('button', {name: '生成动画'}).click();
   await bar.getByTitle('跳到结尾 (End)').click();

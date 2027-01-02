@@ -10,6 +10,17 @@ try {
  const path=join(dir,'registry.mjs'); await writeFile(path,bundle.outputFiles[0].text);
  const {getAlgorithm}=await import(pathToFileURL(path).href);
  const last=(slug,a)=>getAlgorithm(slug).generate(a).at(-1);
+ for(const slug of ['graph/prim','graph/kruskal']) {
+   for(const step of getAlgorithm(slug).generate([6])) {
+     const order=step.scene.edgeOrder;
+     assert.ok(order.every((edge,i)=>i===0 || edge.weight>=order[i-1].weight));
+     if(step.anchor==='pick') assert.equal(order[0].weight,step.vars.本轮权值);
+   }
+ }
+ const schedule=last('graph/critical-path',[6]).scene.timing;
+ assert.deepEqual(schedule.events.map(v=>v.early),[0,3,2,6,8,9]);
+ assert.deepEqual(schedule.events.map(v=>v.late),[0,4,2,6,8,9]);
+ assert.equal(schedule.activities.filter(a=>a.early===a.late).length,5);
  assert.match(last('dp/rod-cut',[1,5,8,9,10]).caption,/13/);
  assert.deepEqual(last('dp/rod-cut',[1,5,8,9,10]).scene.rod.cuts,[2,3]);
  assert.deepEqual(last('dp/rod-cut',[0,0,0]).scene.rod.cuts,[1,1,1]);

@@ -14,6 +14,10 @@ function checkDijkstra(trace, n, scenario) {
     assert.equal(table.source, 'vA');
     assert.equal(table.complete, index === trace.length - 1);
     assert.equal(table.rows.length, n);
+    const waiting = table.rows.filter(row => !row.settled && row.distance !== null)
+      .sort((a,b) => a.distance - b.distance);
+    assert.deepEqual(table.queue.map(q => [q.vertex, q.distance]), waiting.map(q => [q.vertex, q.distance]));
+    if (step.anchor === 'pick') assert.equal(table.popped, trace[index-1].scene.shortestPath.queue[0].vertex);
     const changed = table.rows.filter((row) => row.changed);
     assert.equal(changed.length, ['init', 'update'].includes(step.anchor) ? 1 : 0);
     for (const [i, row] of table.rows.entries()) {

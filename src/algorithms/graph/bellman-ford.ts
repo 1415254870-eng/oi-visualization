@@ -1,5 +1,5 @@
 import { lesson } from '../../engine/lesson';
-import type { AlgorithmMeta, EdgeState } from '../../engine/types';
+import type { AlgorithmMeta, EdgeState, Scene } from '../../engine/types';
 import { edge, graphScene, nodeAt } from '../../engine/scene';
 import { customGraphInput, decodeCustomGraph } from '../../engine/structure-input';
 
@@ -121,8 +121,17 @@ export const bellmanFord: AlgorithmMeta = {
     let total = 0;
     let relaxText = '—';
     let cycleStatus = '未检测';
+    const history: NonNullable<Scene['bellman']>['history'] = [];
 
-    const push = (anchor: string, phase: string, caption: string) => {
+    const push = (anchor: string, phase: string, caption: string, updated = -1) => {
+      const best = Math.min(...dist.filter((_, i) => i !== source));
+      const minimum = best === INF || anchor === 'negative' ? [] :
+        vertices.filter((_, i) => i !== source && dist[i] === best);
+      const last = history.at(-1);
+      if (updated >= 0 && minimum.length && (last?.distance !== best || last.vertices.join() !== minimum.join())) {
+        const [a,b] = dedges[curEdge];
+        history.push({ round, edge: vertices[a] + '→' + vertices[b], vertices: minimum, distance: best });
+      }
       const nodes = vertices.map((v, i) =>
         nodeAt(ids[i], v, custom ? undefined : POS[i].x, custom ? undefined : POS[i].y, i === source ? 'found' : dist[i] === INF ? 'default' : 'visited'),
       );
@@ -134,11 +143,18 @@ export const bellmanFord: AlgorithmMeta = {
       });
       emit(anchor,
         phase,
-        graphScene(
+        { ...graphScene(
           nodes,
           edges,
           `第 ${round || 0} 轮　本轮已更新 ${changed} 条　累计 ${total} 次`,
         ),
+          bellman: {
+            source: vertices[source], minimum, negative: anchor === 'negative', history: [...history],
+            rows: vertices.map((vertex, i) => ({ vertex, distance: dist[i] === INF ? null : dist[i],
+              predecessor: pred[i] < 0 ? null : vertices[pred[i]], changed: updated === i }))
+              .sort((a,b) => (a.distance ?? INF) - (b.distance ?? INF)),
+          },
+        },
         {
           轮次: round || '—',
           当前边: curEdge >= 0 ? `${vertices[dedges[curEdge][0]]}→${vertices[dedges[curEdge][1]]}` : '—',
@@ -177,6 +193,7 @@ export const bellmanFord: AlgorithmMeta = {
             'relax',
             '松弛成功',
             `先到 ${vertices[a]}（dist = ${show(dist[a])}）再走 ${vertices[a]}→${vertices[b]} 权 ${w}，得 ${cand}，小于原来的 ${show(old)}，更新 dist[${vertices[b]}]。`,
+            b,
           );
         } else {
           relaxText = `保持 ${show(dist[b])}`;

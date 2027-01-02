@@ -1,5 +1,5 @@
 import { lesson } from '../../engine/lesson';
-import { nearest, outgoing } from './frontier';
+import { outgoing } from './frontier';
 import type { AlgorithmMeta, EdgeState, NodeState } from '../../engine/types';
 import { edge, graphScene, nodeAt } from '../../engine/scene';
 import { customGraphInput, decodeCustomGraph } from '../../engine/structure-input';
@@ -32,7 +32,7 @@ export const dijkstraShortest: AlgorithmMeta = {
   chapter: '第 8 章 图',
   category: 'ch8',
   summary: '每轮锁定 dist 最小的顶点，再松弛它的出边。',
-  complexity: { time: 'O(n²)', space: 'O(n)', extra: '权值必须非负' },
+  complexity: { time: 'O((n+e) log n)', space: 'O(n)', extra: '权值必须非负' },
   difficulty: '进阶',
   inputHint: '输入顶点个数（3–6），选择可达或不可达案例；点击图中顶点或计算表按钮查看从 A 出发的路径。',
   defaultInput: [6],
@@ -44,45 +44,31 @@ export const dijkstraShortest: AlgorithmMeta = {
   ],
   code: {
     cpp: [
-      { text: 'void Dijkstra(MatGraph G, int s) {' },
-      { text: '  int dist[MAXV], S[MAXV], pred[MAXV];', anchor: 'init' },
-      { text: '  for (int i = 0; i < G.n; i++) {' },
-      { text: '    dist[i] = INF; S[i] = 0; pred[i] = -1;' },
-      { text: '  }' },
-      { text: '  dist[s] = 0;' },
-      { text: '  for (int i = 0; i < G.n; i++) {', anchor: 'loop' },
-      { text: '    int u = -1, min = INF;' },
-      { text: '    for (int j = 0; j < G.n; j++)', anchor: 'pick' },
-      { text: '      if (!S[j] && dist[j] < min) { min = dist[j]; u = j; }' },
-      { text: '    if (u == -1) break; // 剩余顶点均不可达', anchor: 'unreachable' },
-      { text: '    S[u] = 1;' },
-      { text: '    for (int v = 0; v < G.n; v++)', anchor: 'relax' },
-      { text: '      if (!S[v] && G.edges[u][v] < INF && dist[u] + G.edges[u][v] < dist[v]) {' },
-      { text: '        dist[v] = dist[u] + G.edges[u][v]; pred[v] = u;', anchor: 'update' },
-      { text: '      }' },
-      { text: '  }', anchor: 'done' },
-      { text: '}' },
+      { text: 'vector<int> dist(n, INF), pred(n, -1);', anchor: 'init' },
+      { text: 'IndexedMinHeap pq(n); // (距离, 顶点编号)' },
+      { text: 'dist[s] = 0; pq.insert(s, 0);' },
+      { text: 'while (!pq.empty()) {', anchor: 'loop' },
+      { text: '    int u = pq.popMin();', anchor: 'pick' },
+      { text: '    for (auto [v, w] : g[u]) {', anchor: 'relax' },
+      { text: '        if (dist[u] + w >= dist[v]) continue;' },
+      { text: '        dist[v] = dist[u] + w; pred[v] = u;', anchor: 'update' },
+      { text: '        pq.insertOrDecrease(v, dist[v]);' },
+      { text: '    }' },
+      { text: '} // 未到达的顶点距离为 INF', anchor: 'unreachable' },
+      { text: 'return dist;', anchor: 'done' },
     ],
     python: [
-      { text: 'def dijkstra(g, s):' },
-      { text: '    dist = [INF] * g.n', anchor: 'init' },
-      { text: '    S = [False] * g.n' },
-      { text: '    pred = [-1] * g.n' },
-      { text: '    dist[s] = 0' },
-      { text: '    for _ in range(g.n):', anchor: 'loop' },
-      { text: '        u, best = -1, INF' },
-      { text: '        for j in range(g.n):', anchor: 'pick' },
-      { text: '            if not S[j] and dist[j] < best:' },
-      { text: '                u, best = j, dist[j]' },
-      { text: '        if u == -1:', anchor: 'unreachable' },
-      { text: '            break' },
-      { text: '        S[u] = True' },
-      { text: '        for v in range(g.n):', anchor: 'relax' },
-      { text: '            if S[v] or g.arcs[u][v] == INF:' },
-      { text: '                continue' },
-      { text: '            if dist[u] + g.arcs[u][v] < dist[v]:' },
-      { text: '                dist[v] = dist[u] + g.arcs[u][v]; pred[v] = u', anchor: 'update' },
-      { text: '    return dist, pred', anchor: 'done' },
+      { text: 'dist, pred = [INF]*n, [-1]*n', anchor: 'init' },
+      { text: 'pq = IndexedMinHeap(n)' },
+      { text: 'dist[s] = 0; pq.insert(s, 0)' },
+      { text: 'while pq:', anchor: 'loop' },
+      { text: '    u = pq.pop_min()', anchor: 'pick' },
+      { text: '    for v, w in g[u]:', anchor: 'relax' },
+      { text: '        if dist[u] + w >= dist[v]: continue' },
+      { text: '        dist[v], pred[v] = dist[u] + w, u', anchor: 'update' },
+      { text: '        pq.insert_or_decrease(v, dist[v])' },
+      { text: '# unreachable vertices retain INF', anchor: 'unreachable' },
+      { text: 'return dist, pred', anchor: 'done' },
     ],
   },
   doc: [
@@ -101,14 +87,14 @@ export const dijkstraShortest: AlgorithmMeta = {
     },
     {
       heading: '复杂度与对比',
-      body: '邻接矩阵下每轮扫描 n 个 dist、松弛 n 条边，共 n 轮，时间 O(n²)。用邻接表 + 二叉堆可优化到 O((n+e) log n)。求所有顶点对之间的最短路用 Floyd，O(n³)。',
+      body: '本演示用邻接表和带下标的小根堆。首次发现顶点时入堆，距离缩短时原位降键。列表按出堆优先级排序，同距时编号小的在前。排序仅用于展示。',
       points: ['稠密图用矩阵 O(n²) 反而更简单', 'pred 数组记录前驱，可沿前驱反向恢复路径', '本演示先将距离设为 ∞，再令源点距离为 0，通过松弛更新其他距离'],
     },
   ],
   quiz: [
     { q: 'Dijkstra 每轮被并入 S 的顶点满足什么条件？', options: ['编号最小', 'dist 最小且未确定', '度数最大', '出边最少'], answer: 1, explain: '从 V-S 中选 dist 最小的顶点，它的最短距离此刻已可确定。' },
     { q: '为什么 Dijkstra 不能处理负权边？', options: ['数组无法存负数', '负权会让已确定的 dist 再变小，贪心前提失效', '会导致死循环', '无法保证图连通'], answer: 1, explain: '非负权保证后续绕道不会更短，负权破坏这一性质。' },
-    { q: '示例图从 A 出发，dist[F] 最终是多少？', options: ['7', '9', '10', '12'], answer: 2, explain: '路径 A→B→C→D→F 权值为 2+2+2+4 = 10，比经 E 的 11 更短。' },
+    { q: '示例图从 A 出发，dist[F] 最终是多少？', options: ['7', '9', '10', '12'], answer: 2, explain: '路径 A→B→C→D→F 权值为 2+2+2+4 = 10，经 E 的路线也为 10，等长时保留先找到的前驱。' },
   ],
   generate: (input) => {
     const custom = decodeCustomGraph(input);
@@ -122,6 +108,38 @@ export const dijkstraShortest: AlgorithmMeta = {
     const dist: number[] = Array(n).fill(Infinity);
     const settled: boolean[] = Array(n).fill(false);
     const pred: number[] = Array(n).fill(-1);
+    // 堆中只存顶点编号，pos 使距离缩短时能直接定位并上浮。
+    const heap: number[] = [], pos = Array<number>(n).fill(-1);
+    const order = (a: number, b: number) => dist[a] - dist[b] || a - b;
+    function swap(i: number, j: number) {
+      [heap[i], heap[j]] = [heap[j], heap[i]];
+      pos[heap[i]] = i;
+      pos[heap[j]] = j;
+    }
+    function insertOrDecrease(v: number) {
+      if (pos[v] < 0) pos[v] = heap.push(v) - 1;
+      let i = pos[v];
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (order(heap[p], heap[i]) <= 0) break;
+        swap(i, p);
+        i = p;
+      }
+    }
+    function popMin() {
+      swap(0, heap.length - 1);
+      const u = heap.pop()!;
+      pos[u] = -1;
+      let i = 0;
+      while (2*i + 1 < heap.length) {
+        let j = 2*i + 1;
+        if (j + 1 < heap.length && order(heap[j + 1], heap[j]) < 0) j++;
+        if (order(heap[i], heap[j]) <= 0) break;
+        swap(i, j);
+        i = j;
+      }
+      return u;
+    }
     const examined = new Set<string>();
     const states: Record<string, NodeState> = {};
 
@@ -139,6 +157,8 @@ export const dijkstraShortest: AlgorithmMeta = {
         {
           ...graphScene(nodes, edges, `已确定 ${settled.filter(Boolean).length} / ${n} 个顶点`),
           shortestPath: {
+            queue: [...heap].sort(order).map(v => ({ vertex: vertices[v], distance: dist[v], changed: v === changed })),
+            popped: anchor === 'pick' ? vertices[u] : undefined,
             source: ids[source], complete: anchor === 'done',
             rows: vertices.map((vertex, index) => {
               const path: string[] = [];
@@ -164,15 +184,16 @@ export const dijkstraShortest: AlgorithmMeta = {
     };
 
     dist[source] = 0;
+    insertOrDecrease(source);
     states[ids[source]] = 'active';
     push('init', '初始化', `dist[${vertices[source]}] = 0，其余为 ∞；集合 S 为空，准备逐轮确定最短路径。`, source, '—', source);
 
     for (let round = 0; round < n; round++) {
-      const { v: u, best } = nearest(dist, settled);
-      if (u === -1) {
+      if (!heap.length) {
         push('unreachable', '剩余顶点不可达', `未确定顶点的距离均为 ∞，从 ${vertices[source]} 无法到达它们，结束选点。`, -1, '—');
         break;
       }
+      const u = popMin(), best = dist[u];
       settled[u] = true;
       states[ids[u]] = 'found';
       push('pick', '选出最小 dist', `未确定顶点中 dist 最小的是 ${vertices[u]} = ${best}，并入集合 S。`, u, '—');
@@ -184,6 +205,7 @@ export const dijkstraShortest: AlgorithmMeta = {
         if (cand < dist[b]) {
           const before = Number.isFinite(dist[b]) ? String(dist[b]) : '∞';
           dist[b] = cand;
+          insertOrDecrease(b);
           pred[b] = a;
           states[ids[b]] = 'active';
           push('update', '松弛成功', `经 ${vertices[u]} 到 ${vertices[b]}：${dist[u]} + ${w} = ${cand} < ${before}，更新 dist[${vertices[b]}]，前驱改为 ${vertices[u]}。`, u, w, b);

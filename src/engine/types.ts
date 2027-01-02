@@ -92,7 +92,7 @@ export type SceneFft = { order: number[]; input: number[]; values: Phasor[]; pro
 export interface Scene {
   vector?: { pairs: number[][]; index: number; current: number; reverse: boolean; appended: boolean };
   rod?: { price: number[]; i: number; j: number; first: number[]; cuts: number[]; anchor: string };
-  strings?: { main: string[]; pattern: string[]; i: number; j: number; offset: number; anchor: string; oldJ?: number; count?: number };
+  strings?: { main: string[]; pattern: string[]; i: number; j: number; offset: number; anchor: string; oldJ?: number; count?: number; hitSteps?: number[] };
   machine?: { pattern: number[]; text: number[]; table: (number | null)[][]; from: number; to: number; c: number; pos: number; hits: number[] };
   heap?: { size: number; queue?: { pending: number[]; output: number[] } };
   merge?: {
@@ -143,7 +143,14 @@ export interface Scene {
   output?: { label: string; values: string[] }; // 累计输出，顺序与当前步骤一致
   huffmanQueue?: { id: string; name: string; weight: number; fresh: boolean }[];
   huffman?: { wpl: number; rounds: number[][]; rows: { id: string; symbol: string; weight: number; bits: string; path: string[] }[] };
+  bellman?: {
+    source: string; minimum: string[]; negative: boolean;
+    rows: { vertex: string; distance: number | null; predecessor: string | null; changed: boolean }[];
+    history: { round: number; edge: string; vertices: string[]; distance: number }[];
+  };
   shortestPath?: {
+    queue: { vertex: string; distance: number; changed: boolean }[];
+    popped?: string;
     source: string;
     complete: boolean;
     rows: { id: string; vertex: string; distance: number | null; predecessor: string | null; settled: boolean; changed: boolean; path: string[] }[];
@@ -154,6 +161,12 @@ export interface Scene {
     legs?: [string[], string[]];
   };
   primTable?: { vertex: string; lowcost: number | null; candidate: string | null; selected: boolean; changed: boolean }[];
+  edgeOrder?: { label: string; weight: number; state: 'wait' | 'check' | 'tree' | 'reject' }[];
+  timing?: {
+    current: number; phase: string; candidates: number[];
+    events: { name: string; early: number | null; late: number | null }[];
+    activities: { name: string; early: number; late: number }[];
+  };
   disjointSet?: {
     groups: { root: string; members: string[] }[];
     parents: { vertex: string; parent: string }[];

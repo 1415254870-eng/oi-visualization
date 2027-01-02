@@ -151,6 +151,11 @@ export const kruskalMst: AlgorithmMeta = {
         phase,
         {
           ...graphScene(nodes, baseEdges, `已选 ${picked} 条边，累计权值 ${total}`),
+          edgeOrder: wedges.map(([a,b,weight], index) => {
+            const state = baseEdges[index].state;
+            return { label: VEX[a] + '–' + VEX[b], weight,
+              state: state === 'tree' || state === 'reject' ? state : state === 'active' ? 'check' : 'wait' };
+          }),
           disjointSet: { groups: groupsOf(), parents: parent.map((p, index) => ({ vertex: VEX[index], parent: VEX[p] })),
             current: current ? { ...current, roots: [...current.roots] } : undefined },
         },
